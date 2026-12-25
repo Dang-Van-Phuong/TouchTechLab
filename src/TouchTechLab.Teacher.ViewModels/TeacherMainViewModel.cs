@@ -1125,6 +1125,23 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         ApplyResults($"Tắt {selected.Count} máy đã chọn", res);
     }
 
+    // --- Reconnect / Refresh all student screen thumbnails (fixes black thumbnails on large labs) ---
+    [RelayCommand]
+    private async Task ReconnectAllScreensAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var targets = Machines.Where(m => m.Status != MachineStatus.Offline).Select(m => m.DeviceId).ToList();
+        if (targets.Count == 0)
+        {
+            StatusBanner = "Không có máy học sinh trực tuyến để kết nối lại màn hình.";
+            return;
+        }
+        var streamCfg = new ScreenStreamConfigDto(true, 0, 320, 180, 55, 2.0, true);
+        await _server.ConfigureScreenMonitoringAsync(CurrentSession!, targets, streamCfg);
+        var res = await _server.CaptureScreenshotAsync(CurrentSession!, targets);
+        ApplyResults($"Kết nối lại màn hình ({targets.Count} máy)", res);
+    }
+
     private bool EnsureLoggedIn()
     {
         if (CurrentSession is null)

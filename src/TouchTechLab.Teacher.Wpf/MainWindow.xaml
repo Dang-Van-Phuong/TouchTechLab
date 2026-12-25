@@ -194,205 +194,172 @@
       <!-- ==================== BODY: FULL-WIDTH WORKSPACE (NO RIGHT INSPECTOR DRAWER) ==================== -->
       <DockPanel Margin="16,12,16,12">
 
-          <!-- ==================== HORIZONTAL QUICK-COMMAND RIBBON ==================== -->
-          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="8,6" Margin="0,0,0,10">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- Nhóm 1: Khóa & Màn hình -->
-                <Button Style="{StaticResource RibbonWarningButtonStyle}" IsEnabled="{Binding CanExecuteLockAction}"
-                        Command="{Binding LockSelectedCommand}" ToolTip="Khóa chuột &amp; bàn phím (không hẹn giờ)">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE72E;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Khóa" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-                <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanLockUnlock}"
-                        Command="{Binding UnlockAllMachinesCommand}" ToolTip="Mở khóa toàn bộ máy">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE785;" FontSize="20" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Mở tất cả" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-                <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanExecuteLockAction}"
-                        Command="{Binding BlankScreenSelectedCommand}" ToolTip="Làm đen màn hình học sinh">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xED1A;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Đen màn" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
+          <!-- ==================== HORIZONTAL QUICK-COMMAND RIBBON (EVENLY DISTRIBUTED) ==================== -->
+          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="6,6" Margin="0,0,0,10">
+            <UniformGrid Rows="1">
+              <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanExecuteLockAction}"
+                      Command="{Binding LockSelectedCommand}" ToolTip="Khóa chuột &amp; bàn phím (không hẹn giờ)">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE72E;" FontSize="20" Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Khóa" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanLockUnlock}"
+                      Command="{Binding UnlockAllMachinesCommand}" ToolTip="Mở khóa toàn bộ máy">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE785;" FontSize="20" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Mở khóa" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanExecuteLockAction}"
+                      Command="{Binding BlankScreenSelectedCommand}" ToolTip="Làm đen màn hình học sinh">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xED1A;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Đen màn" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
 
-                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="6,0" />
+              <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanBroadcast}" Click="OnOverflowMenuClick"
+                      ToolTip="Trình chiếu 2 chế độ: Màn hình Giáo viên hoặc 1 máy Học sinh đã chọn">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEC15;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Trình chiếu ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="1. Trình chiếu màn hình Giáo viên → cả lớp" Command="{Binding BroadcastTeacherScreenCommand}" />
+                    <MenuItem Header="2. Trình chiếu máy Học sinh đang chọn → cả lớp" Command="{Binding BroadcastSelectedStudentScreenCommand}" />
+                    <Separator />
+                    <MenuItem Header="Dừng trình chiếu" Command="{Binding StopBroadcastCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
 
-                <!-- Nhóm 2: Trình chiếu (2 chế độ), Điều khiển trực tiếp (+ khóa chuột HS) & Multi-Control (2 nguồn) -->
-                <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanBroadcast}" Click="OnOverflowMenuClick"
-                        ToolTip="Trình chiếu 2 chế độ: Màn hình Giáo viên hoặc 1 máy Học sinh đã chọn">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEC15;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Trình chiếu ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="1. Trình chiếu màn hình Giáo viên → cả lớp" Command="{Binding BroadcastTeacherScreenCommand}" />
-                      <MenuItem Header="2. Trình chiếu máy Học sinh đang chọn → cả lớp" Command="{Binding BroadcastSelectedStudentScreenCommand}" />
-                      <Separator />
-                      <MenuItem Header="Dừng trình chiếu" Command="{Binding StopBroadcastCommand}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick"
+                      ToolTip="Thao tác trực tiếp trên máy học sinh &amp; khóa chuột học sinh để tránh giằng chuột">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE962;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Điều khiển ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="Mở chế độ điều khiển trực tiếp máy đang chọn" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.RemoteControl}" />
+                    <MenuItem Header="Khóa / Mở chuột &amp; phím học sinh khi tôi thao tác" Command="{Binding ToggleRemoteControlStudentInputLockCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
 
-                <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick"
-                        ToolTip="Thao tác trực tiếp trên máy học sinh &amp; khóa chuột học sinh để tránh giằng chuột">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE962;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Điều khiển ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="Mở chế độ điều khiển trực tiếp máy đang chọn" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.RemoteControl}" />
-                      <MenuItem Header="Khóa / Mở chuột &amp; phím học sinh khi tôi thao tác" Command="{Binding ToggleRemoteControlStudentInputLockCommand}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanMultiControl}" Click="OnOverflowMenuClick"
+                      ToolTip="Đồng bộ thao tác hàng loạt theo máy Giáo viên hoặc 1 máy Học sinh mẫu">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE945;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Multi-Control ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="1. Đồng bộ theo máy Giáo viên" Command="{Binding StartMultiControlFromTeacherCommand}" />
+                    <MenuItem Header="2. Đồng bộ theo máy Học sinh mẫu đang chọn" Command="{Binding StartMultiControlFromSelectedStudentCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
 
-                <Button Style="{StaticResource RibbonPrimaryButtonStyle}" IsEnabled="{Binding CanMultiControl}" Click="OnOverflowMenuClick"
-                        ToolTip="Đồng bộ thao tác hàng loạt theo máy Giáo viên hoặc 1 máy Học sinh mẫu">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE945;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Multi-Control ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="1. Đồng bộ theo máy Giáo viên" Command="{Binding StartMultiControlFromTeacherCommand}" />
-                      <MenuItem Header="2. Đồng bộ theo máy Học sinh mẫu đang chọn" Command="{Binding StartMultiControlFromSelectedStudentCommand}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanExecuteEmergencyStop}"
+                      Command="{Binding EmergencyStopMultiControlCommand}" ToolTip="Dừng khẩn cấp Multi-Control">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE71A;" FontSize="20" Foreground="{DynamicResource DangerBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Dừng khẩn" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
 
-                <Button Style="{StaticResource RibbonDangerButtonStyle}" IsEnabled="{Binding CanExecuteEmergencyStop}"
-                        Command="{Binding EmergencyStopMultiControlCommand}" ToolTip="Dừng khẩn cấp Multi-Control">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE71A;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Dừng khẩn" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Mở hoặc Đóng Internet (luôn giữ kết nối LAN)">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE774;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Internet ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="Mở Internet" Command="{Binding OpenInternetCommand}" />
+                    <MenuItem Header="Đóng Internet (giữ mạng LAN)" Command="{Binding CloseInternetCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
 
-                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="6,0" />
+              <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Tích hợp Chặn cài đặt ổ C/D và Đóng băng ổ C/D">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEA18;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Ổ C/D &amp; Băng ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="Chặn cài đặt phần mềm ổ C &amp; D (giữ lưu bài)" Command="{Binding ApplyInstallRestrictionCommand}" />
+                    <MenuItem Header="Cho phép cài đặt lại (Khôi phục C/D)" Command="{Binding RollbackInstallRestrictionCommand}" />
+                    <Separator />
+                    <MenuItem Header="Đóng băng ổ C / D (quay lại ban đầu khi khởi động lại)" IsEnabled="{Binding CanManageDriveFreeze}" Click="OnConfirmedDriveFreezeClick" />
+                    <MenuItem Header="Xả băng ổ đĩa (Bảo trì)" IsEnabled="{Binding CanManageDriveFreeze}" Command="{Binding ThawDriveFreezeCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
 
-                <!-- Nhóm 3: Internet (Mở / Đóng), Ổ C/D & Đóng băng (Tích hợp), Chống tắt -->
-                <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Mở hoặc Đóng Internet (luôn giữ kết nối LAN)">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE774;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Internet ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="Mở Internet" Command="{Binding OpenInternetCommand}" />
-                      <MenuItem Header="Đóng Internet (giữ mạng LAN)" Command="{Binding CloseInternetCommand}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Gửi tệp &amp; Thu bài qua thư mục liên kết">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8B7;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Gửi/Thu file ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="Gửi tệp tới Desktop / Documents / Thư mục liên kết" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Files}" />
+                    <Separator />
+                    <MenuItem Header="Tạo thư mục nộp bài liên kết trên tất cả máy con" Command="{Binding CreateLinkedSubmissionFolderCommand}" />
+                    <MenuItem Header="Thu bài từ thư mục liên kết lên máy chủ" Command="{Binding CollectLinkedFolderSubmissionsCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
 
-                <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Tích hợp Chặn cài đặt ổ C/D và Đóng băng ổ C/D">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEA18;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Ổ C/D &amp; Băng ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="Chặn cài đặt phần mềm ổ C &amp; D (giữ lưu bài)" Command="{Binding ApplyInstallRestrictionCommand}" />
-                      <MenuItem Header="Cho phép cài đặt lại (Khôi phục C/D)" Command="{Binding RollbackInstallRestrictionCommand}" />
-                      <Separator />
-                      <MenuItem Header="Đóng băng ổ C / D (quay lại ban đầu khi khởi động lại)" IsEnabled="{Binding CanManageDriveFreeze}" Click="OnConfirmedDriveFreezeClick" />
-                      <MenuItem Header="Xả băng ổ đĩa (Bảo trì)" IsEnabled="{Binding CanManageDriveFreeze}" Command="{Binding ThawDriveFreezeCommand}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Mở nhanh 1 ứng dụng hoặc 1 website đồng loạt (kèm ghi chú)">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE724;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Mở nhanh ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="1. Mở Ứng dụng đồng loạt trên máy con" Command="{Binding QuickOpenAppCommand}" />
+                    <MenuItem Header="2. Mở Website đồng loạt (gửi URL + ghi chú)" Command="{Binding QuickOpenWebCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
 
-                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Applications}" ToolTip="Quản lý ứng dụng">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE74C;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Ứng dụng" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding ReconnectAllScreensCommand}"
+                      ToolTip="Kết nối lại &amp; làm mới ảnh màn hình toàn bộ máy đang bị đen khi xem lưới nhiều máy">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE72C;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Kết nối lại" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
 
-                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Wallpaper}" ToolTip="Cài đặt hình nền hàng loạt">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEB9F;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Hình nền" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
+              <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding PickRandomStudentCommand}" ToolTip="Chọn ngẫu nhiên máy học sinh">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8B1;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Ngẫu nhiên" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Button>
 
-                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="6,0" />
-
-                <!-- Nhóm 4: Gửi / Thu bài (Thư mục liên kết), Mở nhanh (App / Web + Ghi chú), Giảng dạy -->
-                <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Gửi tệp (Desktop / Documents / Thư mục liên kết) và Thu bài qua thư mục liên kết">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8B7;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Gửi/Thu bài ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="Gửi tệp tới Desktop / Documents / Thư mục liên kết" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Files}" />
-                      <Separator />
-                      <MenuItem Header="Tạo thư mục nộp bài liên kết trên tất cả máy con" Command="{Binding CreateLinkedSubmissionFolderCommand}" />
-                      <MenuItem Header="Thu bài từ thư mục liên kết lên máy chủ" Command="{Binding CollectLinkedFolderSubmissionsCommand}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
-
-                <Button Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Mở nhanh 1 ứng dụng hoặc 1 website đồng loạt (kèm ghi chú)">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE724;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Mở nhanh ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="1. Mở Ứng dụng đồng loạt trên máy con" Command="{Binding QuickOpenAppCommand}" />
-                      <MenuItem Header="2. Mở Website đồng loạt (gửi URL + ghi chú)" Command="{Binding QuickOpenWebCommand}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
-
-                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding RequestAttendanceCommand}" ToolTip="Điểm danh học sinh">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE73E;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Điểm danh" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding PickRandomStudentCommand}" ToolTip="Chọn ngẫu nhiên học sinh">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8B1;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Ngẫu nhiên" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Exams}" ToolTip="Kiểm tra trắc nghiệm &amp; xuất Excel">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7C3;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Kiểm tra" HorizontalAlignment="Center" />
-                  </StackPanel>
-                </Button>
-
-                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="6,0" />
-
-                <!-- Nhóm 5: Nguồn máy (4 chế độ rõ ràng) -->
-                <Button x:Name="OverflowMenuButton" Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Điều khiển nguồn phòng máy">
-                  <StackPanel HorizontalAlignment="Center">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7E8;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                    <TextBlock Text="Nguồn ▾" HorizontalAlignment="Center" />
-                  </StackPanel>
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="Bật tất cả máy đang tắt (Wake-on-LAN)" IsEnabled="{Binding CanExecutePowerAction}" Command="{Binding WakeAllOfflineMachinesCommand}" />
-                      <Separator />
-                      <MenuItem Header="Tắt tất cả máy" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedShutdownAllClick" />
-                      <MenuItem Header="Khởi động lại (Reset) tất cả máy" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedRestartAllClick" />
-                      <Separator />
-                      <MenuItem Header="Tắt các máy đã chọn" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedShutdownClick" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
-              </StackPanel>
-            </ScrollViewer>
+              <Button x:Name="OverflowMenuButton" Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Điều khiển nguồn phòng máy">
+                <StackPanel HorizontalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7E8;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                  <TextBlock Text="Nguồn ▾" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                    <MenuItem Header="Bật tất cả máy đang tắt (Wake-on-LAN)" IsEnabled="{Binding CanExecutePowerAction}" Command="{Binding WakeAllOfflineMachinesCommand}" />
+                    <Separator />
+                    <MenuItem Header="Tắt tất cả máy" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedShutdownAllClick" />
+                    <MenuItem Header="Khởi động lại (Reset) tất cả máy" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedRestartAllClick" />
+                    <Separator />
+                    <MenuItem Header="Tắt các máy đã chọn" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedShutdownClick" />
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+            </UniformGrid>
           </Border>
 
           <!-- Compact Selection, Size (up to 13/row) & View Mode Bar directly above Student Grid -->
@@ -473,17 +440,14 @@
                       </Border.ContextMenu>
 
                       <StackPanel>
-                        <DockPanel Margin="0,0,0,10">
+                        <DockPanel Margin="0,0,0,6">
                           <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" />
-                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="10" Height="10" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding MachineName}" FontSize="{StaticResource FontSizeMachineName}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                          </StackPanel>
+                          <TextBlock Text="{Binding MachineName}" FontSize="13.5" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
                         </DockPanel>
 
                         <Border Height="{Binding DataContext.ThumbnailImageHeight, RelativeSource={RelativeSource AncestorType=Window}}"
-                                CornerRadius="8" Background="{DynamicResource ScreenSurfaceBrush}"
+                                CornerRadius="6" Background="{DynamicResource ScreenSurfaceBrush}"
                                 BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" ClipToBounds="True">
                           <Grid>
                             <Image Source="{Binding LatestThumbnailBytes, Converter={StaticResource BytesToImage}}"
@@ -491,26 +455,13 @@
                                    Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NotNullToVis}}" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                         Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NullToVis}}">
-                              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7F4;" FontSize="24"
+                              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7F4;" FontSize="20"
                                          Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
-                              <TextBlock Text="{Binding StatusDisplay}" FontSize="{StaticResource FontSizeCaption}"
-                                         Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,0" HorizontalAlignment="Center" />
+                              <TextBlock Text="{Binding StatusDisplay}" FontSize="11.5"
+                                         Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0" HorizontalAlignment="Center" />
                             </StackPanel>
-
-                            <Border VerticalAlignment="Top" HorizontalAlignment="Right" Margin="8"
-                                    Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="8,3" Opacity="0.95">
-                              <TextBlock Text="{Binding StatusDisplay}" FontSize="12" FontWeight="SemiBold"
-                                         Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}" />
-                            </Border>
                           </Grid>
                         </Border>
-
-                        <DockPanel Margin="0,10,0,0">
-                          <TextBlock DockPanel.Dock="Right" Text="{Binding ActiveApp}" FontSize="{StaticResource FontSizeCaption}"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" MaxWidth="115" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Text="{Binding LoggedInUser}" FontSize="14" FontWeight="Medium"
-                                     Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
                       </StackPanel>
                     </Border>
                   </DataTemplate>
