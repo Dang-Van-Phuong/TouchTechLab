@@ -1,0 +1,16 @@
+<FontFamily xmlns="http://schemas.microsoft.com/winfx/2006/xaml/composite-font"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <FontFamily.FamilyNames>
+    <LanguageSpecificStringDictionary>
+      <x:String x:Key="en-us">GeorgiaAcademic</x:String>
+      <x:String x:Key="vi-vn">GeorgiaAcademic</x:String>
+    </LanguageSpecificStringDictionary>
+  </FontFamily.FamilyNames>
+  <FontFamily.FamilyMaps>
+    <!-- Route Vietnamese Latin Extended Additional (ấ, ầ, ế, ề, ố, ồ...) to Cambria to avoid Windows Georgia diacritic offset bug -->
+    <FontFamilyMap Unicode="1EA0-1EFF" Target="Cambria, Times New Roman" Scale="1.0" />
+    <!-- Use genuine Georgia for all standard Latin, Vietnamese basic accents, and numbers -->
+    <FontFamilyMap Unicode="0000-1E9F" Target="Georgia" Scale="1.0" />
+    <FontFamilyMap Unicode="1F00-FFFF" Target="Georgia, Cambria" Scale="1.0" />
+  </FontFamily.FamilyMaps>
+</FontFamily>

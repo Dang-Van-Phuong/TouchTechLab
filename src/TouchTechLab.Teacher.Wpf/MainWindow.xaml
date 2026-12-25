@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="Georgia">
+        FontFamily="pack://application:,,,/Themes/#GeorgiaAcademic, Georgia, Cambria">
 
   <Grid>
     <Grid.ColumnDefinitions>
@@ -83,21 +83,21 @@
         </Grid>
       </Border>
 
-      <!-- Compact Action Bar -->
+      <!-- Icon-First Action Bar -->
       <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundBrush}"
               BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="12,6">
         <WrapPanel>
-          <Button Content="Chọn hết" Command="{Binding SelectAllMachinesCommand}" Margin="0,0,4,0" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="Bỏ chọn" Command="{Binding ClearSelectionCommand}" Margin="0,0,10,0" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="Khóa" Command="{Binding LockSelectedCommand}" Margin="0,0,4,0" Padding="10,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" />
-          <Button Content="Đen màn" Command="{Binding BlankScreenSelectedCommand}" Margin="0,0,4,0" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="Mở tất cả" Command="{Binding UnlockAllMachinesCommand}" Margin="0,0,10,0" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="Multi-Control" Command="{Binding StartMultiControlCommand}" Margin="0,0,4,0" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" />
-          <Button Content="Dừng khẩn" Command="{Binding EmergencyStopMultiControlCommand}" Margin="0,0,10,0" Padding="8,4" Background="{DynamicResource DangerBrush}" Foreground="White" BorderThickness="0" />
-          <Button Content="Trình chiếu" Command="{Binding ToggleBroadcastCommand}" Margin="0,0,4,0" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="Điểm danh" Command="{Binding RequestAttendanceCommand}" Margin="0,0,4,0" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="WOL" Command="{Binding PowerActionCommand}" CommandParameter="WakeOnLan" Margin="0,0,4,0" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="Tắt máy" Command="{Binding PowerActionCommand}" CommandParameter="Shutdown" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE762;" FontFamily="Segoe MDL2 Assets" ToolTip="Chọn tất cả" Command="{Binding SelectAllMachinesCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" ToolTip="Bỏ chọn" Command="{Binding ClearSelectionCommand}" Margin="0,0,10,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE72E;" FontFamily="Segoe MDL2 Assets" ToolTip="Khóa chuột &amp; bàn phím" Command="{Binding LockSelectedCommand}" Margin="0,0,4,0" Padding="10,5" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" />
+          <Button Content="&#xED1A;" FontFamily="Segoe MDL2 Assets" ToolTip="Làm đen màn hình" Command="{Binding BlankScreenSelectedCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE785;" FontFamily="Segoe MDL2 Assets" ToolTip="Mở khóa tất cả" Command="{Binding UnlockAllMachinesCommand}" Margin="0,0,10,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE945;" FontFamily="Segoe MDL2 Assets" ToolTip="Đồng bộ thao tác (Multi-Control)" Command="{Binding StartMultiControlCommand}" Margin="0,0,4,0" Padding="10,5" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" />
+          <Button Content="&#xE71A;" FontFamily="Segoe MDL2 Assets" ToolTip="Dừng khẩn cấp (Ctrl+Alt+Pause)" Command="{Binding EmergencyStopMultiControlCommand}" Margin="0,0,10,0" Padding="10,5" Background="{DynamicResource DangerBrush}" Foreground="White" BorderThickness="0" />
+          <Button Content="&#xE7F4;" FontFamily="Segoe MDL2 Assets" ToolTip="Trình chiếu" Command="{Binding ToggleBroadcastCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE73E;" FontFamily="Segoe MDL2 Assets" ToolTip="Điểm danh" Command="{Binding RequestAttendanceCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE7E8;" FontFamily="Segoe MDL2 Assets" ToolTip="Bật máy (Wake-on-LAN)" Command="{Binding PowerActionCommand}" CommandParameter="WakeOnLan" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+          <Button Content="&#xE777;" FontFamily="Segoe MDL2 Assets" ToolTip="Khởi động lại" Command="{Binding PowerActionCommand}" CommandParameter="Restart" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
         </WrapPanel>
       </Border>
 

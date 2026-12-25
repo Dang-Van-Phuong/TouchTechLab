@@ -7,6 +7,9 @@
     <RootNamespace>TouchTechLab.Teacher.Wpf</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Themes\GeorgiaAcademic.CompositeFont" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\TouchTechLab.Core\TouchTechLab.Core.csproj" />
     <ProjectReference Include="..\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
     <ProjectReference Include="..\TouchTechLab.Security\TouchTechLab.Security.csproj" />
