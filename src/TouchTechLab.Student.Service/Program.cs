@@ -190,10 +190,74 @@ public static class Program
 {
     public static async Task Main(string[] args)
     {
+        if (args.Any(a => a.Equals("--provision-student", StringComparison.OrdinalIgnoreCase)))
+        {
+            ProvisionStudentFromInstaller(args);
+            return;
+        }
+
         var builder = Host.CreateApplicationBuilder(args);
         builder.Services.AddWindowsService(o => o.ServiceName = "TouchTechLabStudentService");
         builder.Services.AddHostedService<StudentAgentWorker>();
         var host = builder.Build();
         await host.RunAsync().ConfigureAwait(false);
+    }
+
+    private static void ProvisionStudentFromInstaller(string[] args)
+    {
+        string GetArg(string name, string fallback = "")
+        {
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i].Equals(name, StringComparison.OrdinalIgnoreCase))
+                    return args[i + 1];
+            }
+            return fallback;
+        }
+
+        string dataDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "TouchTechLab", "Agent");
+        Directory.CreateDirectory(dataDir);
+
+        string serverIp = GetArg("--server", "192.168.1.10");
+        int serverPort = int.TryParse(GetArg("--port", "48700"), out int p) ? p : 48700;
+        string studentAccount = GetArg("--student-account", Environment.MachineName);
+        string exitPassword = GetArg("--exit-password", string.Empty);
+
+        var options = new AgentOptions
+        {
+            DeviceId = $"WIN-{Environment.MachineName}",
+            LabId = "lab-01",
+            MachineName = string.IsNullOrWhiteSpace(studentAccount) ? Environment.MachineName : studentAccount,
+            StudentAccountName = studentAccount,
+            ServerHost = serverIp,
+            ServerPort = serverPort,
+            DataDirectory = dataDir
+        };
+
+        string cfgPath = Path.Combine(dataDir, "agent_config.json");
+        File.WriteAllText(cfgPath, JsonSerializer.Serialize(options, new JsonSerializerOptions { WriteIndented = true }));
+
+        if (!string.IsNullOrWhiteSpace(exitPassword))
+        {
+            var store = new SignedLocalPolicyStore(dataDir);
+            var existing = store.Load();
+            string pwdHash = TouchTechLab.Security.PasswordHasher.HashPassword(exitPassword);
+            var updated = existing with
+            {
+                TamperProtection = new TouchTechLab.Core.Models.TamperProtectionPolicy
+                {
+                    Enabled = true,
+                    BlockTaskManager = true,
+                    ProtectServiceStop = true,
+                    AutoRelaunchTray = true,
+                    AdminExitPasswordHash = pwdHash,
+                    UpdatedAtUtc = DateTime.UtcNow
+                },
+                UpdatedAtUtc = DateTime.UtcNow
+            };
+            store.Save(updated);
+        }
     }
 }

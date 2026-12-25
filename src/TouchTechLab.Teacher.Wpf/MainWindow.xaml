@@ -140,23 +140,6 @@
           </StackPanel>
 
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-            <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="8" Padding="12,6" Margin="0,0,12,0" VerticalAlignment="Center">
-              <StackPanel Orientation="Horizontal">
-                <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding ConnectionSummary}" FontSize="{StaticResource FontSizeCaption}"
-                           Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold" />
-              </StackPanel>
-            </Border>
-
-            <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="10,6" Margin="0,0,8,0" VerticalAlignment="Center"
-                    ToolTip="Yêu cầu hỗ trợ đang mở">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEA8F;" FontSize="15" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding HelpRequestsPendingCount}" FontSize="13.5" FontWeight="Bold"
-                           Foreground="{DynamicResource PrimaryBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
-              </StackPanel>
-            </Border>
-
             <Border Background="{DynamicResource ScreenSurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="12,6" Margin="0,0,8,0" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
@@ -172,23 +155,19 @@
             </Button>
 
             <Button Style="{StaticResource SecondaryButtonStyle}" Width="40" Padding="0"
-                    Command="{Binding ToggleThemeCommand}" ToolTip="Chuyển Light Mode / Dark Mode">
+                    Command="{Binding ToggleThemeCommand}" ToolTip="Light / Dark Mode">
               <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE708;" FontSize="16" />
             </Button>
           </StackPanel>
         </Grid>
       </Border>
 
-      <!-- ==================== FOOTER STATUS BAR ==================== -->
-      <Border DockPanel.Dock="Bottom" Padding="24,10"
+      <!-- ==================== FOOTER ==================== -->
+      <Border DockPanel.Dock="Bottom" Padding="16,8"
               Background="{DynamicResource CardBackgroundBrush}"
               BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Right" Text="Khóa và mở khóa do giáo viên quyết định · Không tự động mở khóa"
-                     FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
-          <TextBlock Text="{Binding StatusBanner}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
-                     Foreground="{DynamicResource TextPrimaryBrush}" />
-        </DockPanel>
+        <TextBlock Text="@TouchTechLab 2026" FontSize="{StaticResource FontSizeCaption}"
+                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
       </Border>
 
       <!-- ==================== BODY: FULL-WIDTH WORKSPACE (NO RIGHT INSPECTOR DRAWER) ==================== -->

@@ -5,6 +5,7 @@ public sealed class AgentOptions
     public string DeviceId { get; set; } = $"DEV-{Environment.MachineName}";
     public string LabId { get; set; } = "lab-01";
     public string MachineName { get; set; } = Environment.MachineName;
+    public string StudentAccountName { get; set; } = Environment.UserName;
     public string MacAddress { get; set; } = "AA:BB:CC:DD:EE:01";
     public string AgentVersion { get; set; } = "1.0.0";
     public string ServerHost { get; set; } = "127.0.0.1";
