@@ -164,6 +164,19 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private bool _tamperProtectServiceStop = true;
     [ObservableProperty] private bool _tamperAutoRelaunchTray = true;
 
+    // Remote Control & Multi-Control source
+    [ObservableProperty] private bool _lockStudentMouseDuringRemoteControl = true;
+    [ObservableProperty] private string _multiControlSourceMode = "Teacher";
+
+    // File Send / Linked Collection Folder
+    [ObservableProperty] private string _sendFileDestination = "Desktop"; // Desktop | Documents | LinkedServerFolder
+    [ObservableProperty] private string _linkedFolderName = "BaiTap_LienKet";
+
+    // Quick Open (App & Web + Note)
+    [ObservableProperty] private string _quickOpenAppTarget = "notepad.exe";
+    [ObservableProperty] private string _quickOpenWebUrl = "https://";
+    [ObservableProperty] private string _quickOpenNote = string.Empty;
+
     public double SidebarWidth => IsSidebarCollapsed ? 68 : 232;
     public double ThumbnailImageHeight => Math.Round((ThumbnailCardWidth - 24) * 9.0 / 16.0);
     public string ConnectionSummary => _server.IsRunning
@@ -909,6 +922,207 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         {
             StatusBanner = $"Lỗi cấu hình chống tắt ứng dụng: {ex.Message}";
         }
+    }
+
+    // --- 2-Mode Broadcast (1: Teacher -> All, 2: Selected Student -> All) ---
+    [RelayCommand]
+    private async Task BroadcastTeacherScreenAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var targets = Machines.Select(m => m.DeviceId).ToList();
+        var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
+            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Màn hình Giáo viên", true, true));
+        IsBroadcasting = true;
+        ApplyResults("Trình chiếu màn hình Giáo viên → cả lớp", res);
+    }
+
+    [RelayCommand]
+    private async Task BroadcastSelectedStudentScreenAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var source = SelectedMachine ?? Machines.FirstOrDefault(m => m.IsSelected);
+        if (source is null)
+        {
+            StatusBanner = "Vui lòng chọn trước 1 máy học sinh để trình chiếu cho cả lớp.";
+            return;
+        }
+        var targets = Machines.Where(m => m.DeviceId != source.DeviceId).Select(m => m.DeviceId).ToList();
+        var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
+            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.StudentScreen, $"Màn hình {source.MachineName}", true, true));
+        IsBroadcasting = true;
+        ApplyResults($"Trình chiếu {source.MachineName} → cả lớp", res);
+    }
+
+    [RelayCommand]
+    private async Task StopBroadcastAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var targets = Machines.Select(m => m.DeviceId).ToList();
+        var res = await _server.StopBroadcastAsync(CurrentSession!, targets, string.Empty);
+        IsBroadcasting = false;
+        ApplyResults("Đã dừng trình chiếu", res);
+    }
+
+    // --- Remote Control: Lock student mouse/keyboard while teacher operates directly ---
+    [RelayCommand]
+    private async Task ToggleRemoteControlStudentInputLockAsync(StudentMachineItemViewModel? machine)
+    {
+        if (!EnsureLoggedIn()) return;
+        var target = machine ?? SelectedMachine ?? Machines.FirstOrDefault(m => m.IsSelected);
+        if (target is null)
+        {
+            StatusBanner = "Vui lòng chọn máy học sinh để điều khiển trực tiếp.";
+            return;
+        }
+        LockStudentMouseDuringRemoteControl = !LockStudentMouseDuringRemoteControl;
+        var res = await _server.SetLockStateAsync(CurrentSession!, new[] { target.DeviceId },
+            lockInput: LockStudentMouseDuringRemoteControl,
+            blankScreen: false,
+            lockMessage: LockStudentMouseDuringRemoteControl ? "Giáo viên đang thao tác trực tiếp trên máy này." : string.Empty);
+        ApplyResults(LockStudentMouseDuringRemoteControl
+            ? $"Đã khóa chuột/phím {target.MachineName} để giáo viên thao tác"
+            : $"Đã mở lại chuột/phím {target.MachineName}", res);
+    }
+
+    // --- Multi-Control: From Teacher OR From Selected Student ---
+    [RelayCommand]
+    private async Task StartMultiControlFromTeacherAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        MultiControlSourceMode = "Teacher";
+        string sid = await _server.StartMultiControlAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(),
+            string.IsNullOrWhiteSpace(MultiControlRequiredApp) ? null : MultiControlRequiredApp);
+        StatusBanner = $"Multi-Control đang đồng bộ theo máy Giáo viên ({sid[..8]}).";
+    }
+
+    [RelayCommand]
+    private async Task StartMultiControlFromSelectedStudentAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var source = SelectedMachine ?? Machines.FirstOrDefault(m => m.IsSelected);
+        if (source is null)
+        {
+            StatusBanner = "Vui lòng chọn 1 máy học sinh mẫu để đồng bộ thao tác cho các máy khác.";
+            return;
+        }
+        MultiControlSourceMode = $"Student:{source.MachineName}";
+        var targets = Machines.Where(m => m.DeviceId != source.DeviceId).Select(m => m.DeviceId).ToList();
+        string sid = await _server.StartMultiControlAsync(CurrentSession!, targets,
+            string.IsNullOrWhiteSpace(MultiControlRequiredApp) ? null : MultiControlRequiredApp);
+        StatusBanner = $"Multi-Control đang đồng bộ thao tác từ {source.MachineName} → {targets.Count} máy ({sid[..8]}).";
+    }
+
+    // --- 2-Mode Internet (Open / Close, always preserving LAN) ---
+    [RelayCommand]
+    private async Task OpenInternetAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        InternetMode = InternetPolicyMode.AllowAll;
+        var res = await _server.ApplyInternetPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(),
+            new InternetPolicy { Mode = InternetPolicyMode.AllowAll, PreserveTeacherLanConnection = true });
+        ApplyResults("Mở Internet", res);
+    }
+
+    [RelayCommand]
+    private async Task CloseInternetAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        InternetMode = InternetPolicyMode.BlockAll;
+        var res = await _server.ApplyInternetPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(),
+            new InternetPolicy { Mode = InternetPolicyMode.BlockAll, PreserveTeacherLanConnection = true });
+        ApplyResults("Đóng Internet (giữ mạng LAN)", res);
+    }
+
+    // --- Linked Submission Folder (Tạo thư mục liên kết & Thu bài) ---
+    [RelayCommand]
+    private async Task CreateLinkedSubmissionFolderAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        string folderName = string.IsNullOrWhiteSpace(LinkedFolderName) ? "BaiTap_LienKet" : LinkedFolderName.Trim();
+        string studentFolderPath = $@"D:\TouchTechLab_Shared\{folderName}";
+        var targets = Machines.Select(m => m.DeviceId).ToList();
+        var res = await _server.SendNotificationAsync(CurrentSession!, targets,
+            "Thư mục nộp bài liên kết",
+            $"Giáo viên đã tạo thư mục nộp bài '{folderName}' tại {studentFolderPath}. Học sinh lưu bài vào thư mục này để máy chủ thu bài.");
+        ApplyResults($"Tạo thư mục liên kết '{folderName}'", res);
+    }
+
+    [RelayCommand]
+    private async Task CollectLinkedFolderSubmissionsAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        string folderName = string.IsNullOrWhiteSpace(LinkedFolderName) ? "BaiTap_LienKet" : LinkedFolderName.Trim();
+        string studentFolderPath = $@"D:\TouchTechLab_Shared\{folderName}";
+        var res = await _server.CollectHomeworkAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), studentFolderPath);
+        ApplyResults($"Thu bài từ thư mục '{folderName}'", res);
+    }
+
+    // --- Quick Open: 1. App + Note, 2. Web URL + Note ---
+    [RelayCommand]
+    private async Task QuickOpenAppAsync()
+    {
+        if (!EnsureLoggedIn() || string.IsNullOrWhiteSpace(QuickOpenAppTarget)) return;
+        var targets = GetTargetDeviceIdsOrAllOnline();
+        var res = await _server.OpenTargetOnStudentsAsync(CurrentSession!, targets, QuickOpenAppTarget.Trim(), isUrl: false);
+        if (!string.IsNullOrWhiteSpace(QuickOpenNote))
+        {
+            await _server.SendNotificationAsync(CurrentSession!, targets, $"Mở ứng dụng: {QuickOpenAppTarget.Trim()}", QuickOpenNote.Trim());
+        }
+        ApplyResults($"Mở ứng dụng '{QuickOpenAppTarget.Trim()}'", res);
+    }
+
+    [RelayCommand]
+    private async Task QuickOpenWebAsync()
+    {
+        if (!EnsureLoggedIn() || string.IsNullOrWhiteSpace(QuickOpenWebUrl)) return;
+        var targets = GetTargetDeviceIdsOrAllOnline();
+        var res = await _server.OpenTargetOnStudentsAsync(CurrentSession!, targets, QuickOpenWebUrl.Trim(), isUrl: true);
+        if (!string.IsNullOrWhiteSpace(QuickOpenNote))
+        {
+            await _server.SendNotificationAsync(CurrentSession!, targets, $"Mở trang web: {QuickOpenWebUrl.Trim()}", QuickOpenNote.Trim());
+        }
+        ApplyResults($"Mở website '{QuickOpenWebUrl.Trim()}'", res);
+    }
+
+    // --- 4-Mode Power Control ---
+    [RelayCommand]
+    private async Task WakeAllOfflineMachinesAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var offlineIds = Machines.Where(m => m.Status == MachineStatus.Offline).Select(m => m.DeviceId).ToList();
+        var targets = offlineIds.Count > 0 ? offlineIds : Machines.Select(m => m.DeviceId).ToList();
+        var res = await _server.SendWakeOnLanAsync(CurrentSession!, targets);
+        ApplyResults("Bật tất cả máy đang tắt (Wake-on-LAN)", res);
+    }
+
+    [RelayCommand]
+    private async Task ShutdownAllMachinesAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var res = await _server.ExecutePowerActionAsync(CurrentSession!, Machines.Select(m => m.DeviceId).ToList(), new PowerActionDto("Shutdown"));
+        ApplyResults("Tắt tất cả máy", res);
+    }
+
+    [RelayCommand]
+    private async Task RestartAllMachinesAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var res = await _server.ExecutePowerActionAsync(CurrentSession!, Machines.Select(m => m.DeviceId).ToList(), new PowerActionDto("Restart"));
+        ApplyResults("Khởi động lại (Reset) tất cả máy", res);
+    }
+
+    [RelayCommand]
+    private async Task ShutdownSelectedMachinesAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        var selected = Machines.Where(m => m.IsSelected).Select(m => m.DeviceId).ToList();
+        if (selected.Count == 0)
+        {
+            StatusBanner = "Vui lòng chọn ít nhất 1 máy học sinh để tắt.";
+            return;
+        }
+        var res = await _server.ExecutePowerActionAsync(CurrentSession!, selected, new PowerActionDto("Shutdown"));
+        ApplyResults($"Tắt {selected.Count} máy đã chọn", res);
     }
 
     private bool EnsureLoggedIn()

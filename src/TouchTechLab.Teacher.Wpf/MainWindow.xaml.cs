@@ -59,14 +59,42 @@ public partial class MainWindow : Window
     private void OnConfirmedShutdownClick(object sender, RoutedEventArgs e)
     {
         var dlg = new ConfirmDialog(
-            "Xác nhận tắt máy",
-            "Bạn có chắc chắn muốn tắt nguồn các máy học sinh đã chọn? Dữ liệu chưa lưu trên máy học sinh có thể bị mất.",
-            "Tắt máy",
+            "Xác nhận tắt máy đã chọn",
+            "Bạn có chắc chắn muốn tắt nguồn các máy học sinh đã chọn? Dữ liệu chưa lưu có thể bị mất.",
+            "Tắt máy đã chọn",
             isDanger: true) { Owner = this };
 
         if (dlg.ShowDialog() == true)
         {
-            _viewModel.PowerActionCommand.Execute("Shutdown");
+            _viewModel.ShutdownSelectedMachinesCommand.Execute(null);
+        }
+    }
+
+    private void OnConfirmedShutdownAllClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ConfirmDialog(
+            "Xác nhận tắt TẤT CẢ máy",
+            "Bạn có chắc chắn muốn tắt nguồn toàn bộ máy học sinh trong phòng?",
+            "Tắt tất cả",
+            isDanger: true) { Owner = this };
+
+        if (dlg.ShowDialog() == true)
+        {
+            _viewModel.ShutdownAllMachinesCommand.Execute(null);
+        }
+    }
+
+    private void OnConfirmedRestartAllClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ConfirmDialog(
+            "Xác nhận khởi động lại TẤT CẢ máy",
+            "Bạn có chắc chắn muốn khởi động lại (Reset) toàn bộ máy học sinh trong phòng?",
+            "Khởi động lại tất cả",
+            isDanger: false) { Owner = this };
+
+        if (dlg.ShowDialog() == true)
+        {
+            _viewModel.RestartAllMachinesCommand.Execute(null);
         }
     }
 
@@ -74,7 +102,7 @@ public partial class MainWindow : Window
     {
         var dlg = new ConfirmDialog(
             "Xác nhận bật Đóng băng ổ đĩa",
-            "Mọi dữ liệu thay đổi ngoài thư mục loại trừ sẽ tự động quay về trạng thái ban đầu sau khi khởi động lại máy. Bạn cần khởi động lại máy học sinh để áp dụng UWF.",
+            "Mọi dữ liệu thay đổi ngoài thư mục loại trừ sẽ tự động quay về trạng thái ban đầu sau khi khởi động lại máy.",
             "Áp dụng đóng băng",
             isDanger: false) { Owner = this };
 
@@ -82,12 +110,5 @@ public partial class MainWindow : Window
         {
             _viewModel.ApplyDriveFreezeCommand.Execute(null);
         }
-    }
-
-    private void OnApplyTamperProtectionClick(object sender, RoutedEventArgs e)
-    {
-        string pwd = TamperAdminPasswordBox.Password;
-        TamperAdminPasswordBox.Clear();
-        _viewModel.ApplyTamperProtectionCommand.Execute(pwd);
     }
 }
