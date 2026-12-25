@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TouchTechLab.Teacher.ViewModels;
+using TouchTechLab.Teacher.Wpf.Dialogs;
 
 namespace TouchTechLab.Teacher.Wpf;
 
@@ -30,6 +31,42 @@ public partial class MainWindow : Window
         if (sender is FrameworkElement fe && fe.DataContext is StudentMachineItemViewModel machine)
         {
             _viewModel.InspectMachineCommand.Execute(machine);
+        }
+    }
+
+    private void OnTableDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_viewModel.SelectedMachine is not null)
+        {
+            _viewModel.InspectMachineCommand.Execute(_viewModel.SelectedMachine);
+        }
+    }
+
+    private void OnConfirmedRestartClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ConfirmDialog(
+            "Xác nhận khởi động lại",
+            "Bạn có chắc chắn muốn khởi động lại các máy học sinh đã chọn?",
+            "Khởi động lại",
+            isDanger: false) { Owner = this };
+
+        if (dlg.ShowDialog() == true)
+        {
+            _viewModel.PowerActionCommand.Execute("Restart");
+        }
+    }
+
+    private void OnConfirmedShutdownClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ConfirmDialog(
+            "Xác nhận tắt máy",
+            "Bạn có chắc chắn muốn tắt nguồn các máy học sinh đã chọn? Dữ liệu chưa lưu trên máy học sinh có thể bị mất.",
+            "Tắt máy",
+            isDanger: true) { Owner = this };
+
+        if (dlg.ShowDialog() == true)
+        {
+            _viewModel.PowerActionCommand.Execute("Shutdown");
         }
     }
 }

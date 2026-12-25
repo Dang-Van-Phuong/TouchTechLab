@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-  <!-- ==================== TYPOGRAPHY SCALE (Segoe UI Variable / Segoe UI) ==================== -->
+  <!-- ==================== TYPOGRAPHY SCALE (Segoe UI Variable / Segoe UI / Inter) ==================== -->
   <FontFamily x:Key="AppFontFamily">Segoe UI Variable Text, Segoe UI, Inter, sans-serif</FontFamily>
   <FontFamily x:Key="IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -22,10 +22,10 @@
   <Thickness x:Key="Space24">24</Thickness>
   <Thickness x:Key="Space32">32</Thickness>
 
-  <!-- ==================== SOFT ELEVATION SHADOW ==================== -->
+  <!-- ==================== SUBTLE ELEVATION SHADOW ==================== -->
   <DropShadowEffect x:Key="CardShadow" Color="#292524" BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.06" />
 
-  <!-- ==================== CARD CONTAINER STYLE ==================== -->
+  <!-- ==================== CARD & DIALOG CONTAINERS ==================== -->
   <Style x:Key="CardBorderStyle" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
@@ -34,7 +34,16 @@
     <Setter Property="Effect" Value="{StaticResource CardShadow}" />
   </Style>
 
-  <!-- ==================== PRIMARY BUTTON (#9B3F26 -> #80331F, Height 40px) ==================== -->
+  <Style x:Key="ModernDialogBorderStyle" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="24" />
+    <Setter Property="Effect" Value="{StaticResource CardShadow}" />
+  </Style>
+
+  <!-- ==================== BUTTON SYSTEM (Height 40px, CornerRadius 8px) ==================== -->
   <Style x:Key="PrimaryButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="40" />
     <Setter Property="Padding" Value="16,0" />
@@ -67,7 +76,6 @@
     </Setter>
   </Style>
 
-  <!-- ==================== SECONDARY / SURFACE BUTTON (Height 40px) ==================== -->
   <Style x:Key="SecondaryButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="40" />
     <Setter Property="Padding" Value="14,0" />
@@ -99,7 +107,6 @@
     </Setter>
   </Style>
 
-  <!-- ==================== LOCK / WARNING BUTTON (Height 40px) ==================== -->
   <Style x:Key="WarningButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
@@ -107,7 +114,6 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
-  <!-- ==================== DANGER BUTTON (#DC2626, Height 40px) ==================== -->
   <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
     <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
@@ -132,9 +138,37 @@
     </Setter>
   </Style>
 
-  <!-- ==================== MODERN INPUT & DROPDOWN ==================== -->
+  <Style x:Key="InspectorPillButtonStyle" TargetType="Button">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Margin" Value="0,0,6,6" />
+    <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ScreenSurfaceBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- ==================== INPUTS, DROPDOWNS & CHECKBOX ==================== -->
   <Style x:Key="ModernTextBoxStyle" TargetType="TextBox">
-    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="MinHeight" Value="40" />
     <Setter Property="Padding" Value="12,8" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
@@ -146,7 +180,7 @@
   </Style>
 
   <Style x:Key="ModernComboBoxStyle" TargetType="ComboBox">
-    <Setter Property="Height" Value="38" />
+    <Setter Property="Height" Value="40" />
     <Setter Property="Padding" Value="10,4" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
@@ -155,5 +189,47 @@
     <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style x:Key="ModernCheckBoxStyle" TargetType="CheckBox">
+    <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+    <Setter Property="FontSize" Value="14.5" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Margin" Value="0,4" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- ==================== CONTEXT MENU & MENU ITEMS ==================== -->
+  <Style x:Key="ModernContextMenuStyle" TargetType="ContextMenu">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+    <Setter Property="FontSize" Value="14.5" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <!-- ==================== DATA TABLE (DataGrid) ==================== -->
+  <Style x:Key="ModernDataGridStyle" TargetType="DataGrid">
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="RowBackground" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="AlternatingRowBackground" Value="{DynamicResource AppBackgroundBrush}" />
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource SurfaceBorderBrush}" />
+    <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
+    <Setter Property="GridLinesVisibility" Value="Horizontal" />
+    <Setter Property="HeadersVisibility" Value="Column" />
+    <Setter Property="RowHeight" Value="44" />
+    <Setter Property="ColumnHeaderHeight" Value="42" />
+    <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
+    <Setter Property="AutoGenerateColumns" Value="False" />
+    <Setter Property="IsReadOnly" Value="True" />
+    <Setter Property="CanUserAddRows" Value="False" />
+    <Setter Property="SelectionMode" Value="Single" />
+    <Setter Property="EnableRowVirtualization" Value="True" />
   </Style>
 </ResourceDictionary>

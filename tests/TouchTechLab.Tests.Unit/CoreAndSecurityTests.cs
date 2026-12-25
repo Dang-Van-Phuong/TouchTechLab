@@ -200,6 +200,24 @@ public sealed class CoreAndSecurityTests
             var vm = new TeacherMainViewModel(server.Instance);
 
             Assert.Equal(19, vm.NavigationItems.Count);
+            Assert.Equal(5, vm.NavigationGroups.Count);
+            Assert.Equal(19, vm.NavigationGroups.Sum(g => g.Items.Count));
+
+            Assert.Equal(232, vm.SidebarWidth);
+            vm.ToggleSidebarCommand.Execute(null);
+            Assert.Equal(68, vm.SidebarWidth);
+
+            Assert.False(vm.IsInspectorOpen);
+            vm.OpenInspectorTabCommand.Execute("InstallBlocker");
+            Assert.True(vm.IsInspectorOpen);
+            Assert.Equal("InstallBlocker", vm.ActiveInspectorTab);
+
+            vm.ThumbnailCardWidth = 344; // image width = 320 -> 16:9 height = 180
+            Assert.Equal(180, vm.ThumbnailImageHeight);
+
+            vm.SetViewModeCommand.Execute(ScreenViewMode.FloorPlan);
+            Assert.Equal(ScreenViewMode.FloorPlan, vm.ViewMode);
+
             Assert.False(vm.IsDarkMode);
             vm.ToggleThemeCommand.Execute(null);
             Assert.True(vm.IsDarkMode);

@@ -101,7 +101,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private AuthenticatedSession? _currentSession;
     [ObservableProperty] private bool _isDarkMode;
     [ObservableProperty] private bool _isSidebarCollapsed;
-    [ObservableProperty] private bool _isInspectorOpen = true;
+    [ObservableProperty] private bool _isInspectorOpen;
     [ObservableProperty] private string _activeInspectorTab = "DeviceInfo";
     [ObservableProperty] private StudentMachineItemViewModel? _selectedMachine;
     [ObservableProperty] private double _thumbnailCardWidth = 264;
@@ -161,12 +161,15 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         ? "Chưa đăng nhập"
         : $"{CurrentSession.DisplayName} ({CurrentSession.Role})";
 
-    // Permission-aware toolbar enabling
+    // Permission + live-state aware toolbar enabling
     public bool CanLockUnlock => RbacPolicy.HasPermission(CurrentSession, Permission.LockUnlock);
     public bool CanMultiControl => RbacPolicy.HasPermission(CurrentSession, Permission.MultiControl);
     public bool CanBroadcast => RbacPolicy.HasPermission(CurrentSession, Permission.Broadcast);
     public bool CanPowerControl => RbacPolicy.HasPermission(CurrentSession, Permission.PowerControl);
     public bool HasSelectedMachines => SelectedCount > 0 || TotalMachinesCount > 0;
+    public bool CanExecuteLockAction => CanLockUnlock && (SelectedCount > 0 || OnlineCount > 0 || LockedCount > 0);
+    public bool CanExecuteEmergencyStop => CanMultiControl && MultiControlState is MultiControlSessionState.Running or MultiControlSessionState.Paused;
+    public bool CanExecutePowerAction => CanPowerControl && TotalMachinesCount > 0;
 
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; } = new();
     public ObservableCollection<NavigationGroupViewModel> NavigationGroups { get; } = new();
@@ -194,6 +197,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
     partial void OnIsSidebarCollapsedChanged(bool value) => OnPropertyChanged(nameof(SidebarWidth));
     partial void OnThumbnailCardWidthChanged(double value) => OnPropertyChanged(nameof(ThumbnailImageHeight));
+    partial void OnMultiControlStateChanged(MultiControlSessionState value) => OnPropertyChanged(nameof(CanExecuteEmergencyStop));
     partial void OnCurrentSessionChanged(AuthenticatedSession? value)
     {
         OnPropertyChanged(nameof(CurrentUserDisplay));
@@ -201,6 +205,9 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanMultiControl));
         OnPropertyChanged(nameof(CanBroadcast));
         OnPropertyChanged(nameof(CanPowerControl));
+        OnPropertyChanged(nameof(CanExecuteLockAction));
+        OnPropertyChanged(nameof(CanExecuteEmergencyStop));
+        OnPropertyChanged(nameof(CanExecutePowerAction));
     }
     partial void OnSelectedLabChanged(LabRoom? value) => RefreshMachines();
 
@@ -394,6 +401,22 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         SelectedCount = Machines.Count(m => m.IsSelected);
         HelpRequestsPendingCount = HelpRequests.Count(h => !h.IsResolved);
         OnPropertyChanged(nameof(HasSelectedMachines));
+        OnPropertyChanged(nameof(CanExecuteLockAction));
+        OnPropertyChanged(nameof(CanExecutePowerAction));
+    }
+
+    [RelayCommand]
+    private void ResolveHelpRequest(HelpRequest? request)
+    {
+        if (!EnsureLoggedIn() || request is null) return;
+        _server.ResolveHelpRequest(CurrentSession!, request.RequestId);
+        int idx = HelpRequests.IndexOf(request);
+        if (idx >= 0)
+        {
+            HelpRequests[idx] = request with { IsResolved = true, ResolvedAtUtc = DateTime.UtcNow };
+        }
+        RecalculateCounters();
+        StatusBanner = $"Đã xử lý yêu cầu hỗ trợ của {request.MachineName}.";
     }
 
     public List<string> GetTargetDeviceIdsOrAllOnline()
