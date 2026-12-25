@@ -261,108 +261,190 @@
             </UniformGrid>
           </StackPanel>
 
-          <!-- ==================== GROUPED ACTION TOOLBAR (40px height) ==================== -->
-          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="12" Margin="0,0,0,16">
-            <DockPanel LastChildFill="True">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                <TextBlock Text="Kích cỡ" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
-                           VerticalAlignment="Center" Margin="0,0,8,0" />
-                <Slider Minimum="210" Maximum="380" Value="{Binding ThumbnailCardWidth}" Width="96" VerticalAlignment="Center" Margin="0,0,12,0"
-                        ToolTip="Thay đổi kích thước ảnh thu nhỏ 16:9" />
-                <Button Style="{StaticResource SecondaryButtonStyle}" Height="38" Padding="10,0" Margin="0,0,4,0"
-                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.Grid}" ToolTip="Chế độ lưới 16:9">
-                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xF0E2;" FontSize="15" />
-                </Button>
-                <Button Style="{StaticResource SecondaryButtonStyle}" Height="38" Padding="10,0" Margin="0,0,4,0"
-                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.List}" ToolTip="Chế độ bảng dữ liệu">
-                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8FD;" FontSize="15" />
-                </Button>
-                <Button Style="{StaticResource SecondaryButtonStyle}" Height="38" Padding="10,0"
-                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.FloorPlan}" ToolTip="Sơ đồ phòng máy">
-                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE80A;" FontSize="15" />
-                </Button>
-              </StackPanel>
-
-              <WrapPanel VerticalAlignment="Center">
-                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,12,0" VerticalAlignment="Center">
-                  <TextBlock FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}">
-                    <Run Text="Đã chọn: " /><Run Text="{Binding SelectedCount}" />
-                  </TextBlock>
-                </Border>
-
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding SelectAllMachinesCommand}" ToolTip="Chọn toàn bộ máy">
-                  <TextBlock Text="Chọn tất cả" />
-                </Button>
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,16,0" Command="{Binding ClearSelectionCommand}" ToolTip="Bỏ chọn">
-                  <TextBlock Text="Bỏ chọn" />
-                </Button>
-
-                <!-- Lock Group -->
-                <Button Style="{StaticResource WarningButtonStyle}" Margin="0,0,8,0"
-                        IsEnabled="{Binding CanExecuteLockAction}" Command="{Binding LockSelectedCommand}" ToolTip="Khóa chuột &amp; bàn phím (không hẹn giờ)">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE72E;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Khóa máy" VerticalAlignment="Center" />
+          <!-- ==================== HORIZONTAL QUICK-COMMAND RIBBON (1-Click Classroom Workflow) ==================== -->
+          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="10,8" Margin="0,0,0,12">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Nhóm 1: Khóa & Màn hình -->
+                <Button Style="{StaticResource RibbonWarningButtonStyle}" IsEnabled="{Binding CanExecuteLockAction}"
+                        Command="{Binding LockSelectedCommand}" ToolTip="Khóa chuột &amp; bàn phím (không hẹn giờ)">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE72E;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Khóa" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
-                        IsEnabled="{Binding CanExecuteLockAction}" Command="{Binding BlankScreenSelectedCommand}" ToolTip="Làm đen màn hình học sinh">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xED1A;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Đen màn hình" VerticalAlignment="Center" />
+                <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanLockUnlock}"
+                        Command="{Binding UnlockAllMachinesCommand}" ToolTip="Mở khóa toàn bộ máy trong phòng">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE785;" FontSize="20" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Mở tất cả" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,16,0"
-                        IsEnabled="{Binding CanLockUnlock}" Command="{Binding UnlockAllMachinesCommand}" ToolTip="Mở khóa toàn bộ máy trong phòng">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE785;" FontSize="15" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Mở khóa tất cả" VerticalAlignment="Center" />
+                <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanExecuteLockAction}"
+                        Command="{Binding BlankScreenSelectedCommand}" ToolTip="Làm đen màn hình học sinh">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xED1A;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Đen màn" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Button>
 
-                <!-- Control & Danger Group -->
-                <Button Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
-                        IsEnabled="{Binding CanMultiControl}" Command="{Binding StartMultiControlCommand}" ToolTip="Đồng bộ thao tác hàng loạt (Multi-Control)">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE945;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Multi-Control" VerticalAlignment="Center" />
+                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="8,0" />
+
+                <!-- Nhóm 2: Trình chiếu & Điều khiển -->
+                <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanBroadcast}"
+                        Command="{Binding ToggleBroadcastCommand}" ToolTip="Trình chiếu màn hình giáo viên xuống lớp">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEC15;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Trình chiếu" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource DangerButtonStyle}" Margin="0,0,8,0"
-                        IsEnabled="{Binding CanExecuteEmergencyStop}" Command="{Binding EmergencyStopMultiControlCommand}" ToolTip="Dừng khẩn cấp Multi-Control (Ctrl+Alt+Pause)">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE71A;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Dừng khẩn cấp" VerticalAlignment="Center" />
+                <Button Style="{StaticResource RibbonButtonStyle}"
+                        Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.RemoteControl}" ToolTip="Xem chi tiết &amp; điều khiển từ xa">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE962;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Điều khiển" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Button>
-                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
-                        IsEnabled="{Binding CanBroadcast}" Command="{Binding ToggleBroadcastCommand}" ToolTip="Trình chiếu màn hình tới lớp">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEC15;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Trình chiếu" VerticalAlignment="Center" />
+                <Button Style="{StaticResource RibbonPrimaryButtonStyle}" IsEnabled="{Binding CanMultiControl}"
+                        Command="{Binding StartMultiControlCommand}" ToolTip="Đồng bộ thao tác hàng loạt (Multi-Control)">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE945;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Multi-Control" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonDangerButtonStyle}" IsEnabled="{Binding CanExecuteEmergencyStop}"
+                        Command="{Binding EmergencyStopMultiControlCommand}" ToolTip="Dừng khẩn cấp Multi-Control (Ctrl+Alt+Pause)">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE71A;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Dừng khẩn" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Button>
 
-                <!-- Overflow Menu -->
-                <Button x:Name="OverflowMenuButton" Style="{StaticResource SecondaryButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Thao tác mở rộng">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Thêm" Margin="0,0,6,0" VerticalAlignment="Center" />
-                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE70D;" FontSize="12" VerticalAlignment="Center" />
+                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="8,0" />
+
+                <!-- Nhóm 3: Chính sách nhanh -->
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Internet" ToolTip="Quản lý Internet (giữ LAN)">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE774;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Internet" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="InstallBlocker" ToolTip="Chặn cài đặt phần mềm ổ C &amp; D">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEA18;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Chặn C/D" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Applications" ToolTip="Quản lý ứng dụng &amp; portable">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE74C;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Ứng dụng" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Wallpaper" ToolTip="Cài đặt hình nền hàng loạt">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEB9F;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Hình nền" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Browser" ToolTip="Cấu hình trình duyệt Chrome &amp; Edge">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE774;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Trình duyệt" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="LabMode" ToolTip="Chuyển chế độ phòng máy">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE81E;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Chế độ" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="8,0" />
+
+                <!-- Nhóm 4: Bài tập & Giảng dạy -->
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Files}" ToolTip="Gửi và thu bài tập">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8B7;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Gửi/Thu bài" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding RequestAttendanceCommand}" ToolTip="Điểm danh học sinh">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE73E;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Điểm danh" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding PickRandomStudentCommand}" ToolTip="Chọn ngẫu nhiên học sinh">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8B1;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Ngẫu nhiên" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Notifications" ToolTip="Gửi thông báo &amp; Yêu cầu hỗ trợ">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8BD;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Giao tiếp" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Exams}" ToolTip="Kiểm tra trắc nghiệm &amp; xuất Excel">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7C3;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Kiểm tra" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <Rectangle Width="1" Height="42" Fill="{DynamicResource SurfaceBorderBrush}" Margin="8,0" />
+
+                <!-- Nhóm 5: Nguồn máy -->
+                <Button x:Name="OverflowMenuButton" Style="{StaticResource RibbonButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Wake-on-LAN, Khởi động lại, Tắt máy">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7E8;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Nguồn ▾" HorizontalAlignment="Center" />
                   </StackPanel>
                   <Button.ContextMenu>
                     <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                      <MenuItem Header="Điểm danh học sinh" Command="{Binding RequestAttendanceCommand}" />
-                      <MenuItem Header="Chọn ngẫu nhiên học sinh" Command="{Binding PickRandomStudentCommand}" />
-                      <Separator />
                       <MenuItem Header="Bật máy từ xa (Wake-on-LAN)" IsEnabled="{Binding CanExecutePowerAction}" Command="{Binding PowerActionCommand}" CommandParameter="WakeOnLan" />
                       <MenuItem Header="Khởi động lại máy đã chọn" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedRestartClick" />
                       <MenuItem Header="Tắt máy đã chọn" IsEnabled="{Binding CanExecutePowerAction}" Click="OnConfirmedShutdownClick" />
                     </ContextMenu>
                   </Button.ContextMenu>
                 </Button>
-              </WrapPanel>
-            </DockPanel>
+              </StackPanel>
+            </ScrollViewer>
           </Border>
+
+          <!-- Compact Selection, Size & View Mode Bar directly above Student Grid -->
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="Kích cỡ" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" Margin="0,0,8,0" />
+              <Slider Minimum="200" Maximum="380" Value="{Binding ThumbnailCardWidth}" Width="96" VerticalAlignment="Center" Margin="0,0,12,0"
+                      ToolTip="Thay đổi kích thước ảnh thu nhỏ 16:9" />
+              <Button Style="{StaticResource SecondaryButtonStyle}" Height="34" Padding="10,0" Margin="0,0,4,0"
+                      Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.Grid}" ToolTip="Chế độ lưới 16:9">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xF0E2;" FontSize="14" />
+              </Button>
+              <Button Style="{StaticResource SecondaryButtonStyle}" Height="34" Padding="10,0" Margin="0,0,4,0"
+                      Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.List}" ToolTip="Chế độ bảng dữ liệu">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8FD;" FontSize="14" />
+              </Button>
+              <Button Style="{StaticResource SecondaryButtonStyle}" Height="34" Padding="10,0"
+                      Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.FloorPlan}" ToolTip="Sơ đồ phòng máy">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE80A;" FontSize="14" />
+              </Button>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12,6" Margin="0,0,10,0">
+                <TextBlock FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}">
+                  <Run Text="Đã chọn: " /><Run Text="{Binding SelectedCount}" />
+                </TextBlock>
+              </Border>
+              <Button Content="Chọn tất cả" Style="{StaticResource SecondaryButtonStyle}" Height="34" Padding="12,0" Margin="0,0,6,0" Command="{Binding SelectAllMachinesCommand}" />
+              <Button Content="Bỏ chọn" Style="{StaticResource SecondaryButtonStyle}" Height="34" Padding="12,0" Command="{Binding ClearSelectionCommand}" />
+            </StackPanel>
+          </DockPanel>
 
           <!-- ==================== 3 LIVE VIEW MODES: GRID / TABLE / FLOOR PLAN ==================== -->
           <Grid>
