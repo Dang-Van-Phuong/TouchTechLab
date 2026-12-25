@@ -15,6 +15,14 @@ public sealed partial class NavigationItemViewModel : ObservableObject
     public string Title { get; init; } = string.Empty;
     public string IconGlyph { get; init; } = string.Empty;
     public string Category { get; init; } = string.Empty;
+
+    [ObservableProperty] private bool _isActive;
+}
+
+public sealed class NavigationGroupViewModel
+{
+    public string GroupTitle { get; init; } = string.Empty;
+    public ObservableCollection<NavigationItemViewModel> Items { get; } = new();
 }
 
 public sealed partial class StudentMachineItemViewModel : ObservableObject
@@ -33,19 +41,22 @@ public sealed partial class StudentMachineItemViewModel : ObservableObject
     [ObservableProperty] private string _activeWebsite = "-";
     [ObservableProperty] private MachineStatus _status;
     [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] private bool _isRemoteControlled;
     [ObservableProperty] private int _floorX;
     [ObservableProperty] private int _floorY;
     [ObservableProperty] private string _deepFreezeLabel = "Không cài";
     [ObservableProperty] private byte[]? _latestThumbnailBytes;
 
-    public string StatusDisplay => Status switch
-    {
-        MachineStatus.Online => "Trực tuyến",
-        MachineStatus.Locked => "Đang khóa",
-        MachineStatus.Updating => "Đang cập nhật",
-        MachineStatus.Revoked => "Đã thu hồi",
-        _ => "Ngoại tuyến"
-    };
+    public string StatusDisplay => IsRemoteControlled
+        ? "Điều khiển từ xa"
+        : Status switch
+        {
+            MachineStatus.Online => "Trực tuyến",
+            MachineStatus.Locked => "Đang khóa",
+            MachineStatus.Updating => "Đang cập nhật",
+            MachineStatus.Revoked => "Đã thu hồi",
+            _ => "Ngoại tuyến"
+        };
 
     public void UpdateFrom(StudentDevice device)
     {
@@ -57,13 +68,13 @@ public sealed partial class StudentMachineItemViewModel : ObservableObject
 
         if (device.LatestTelemetry is { } t)
         {
-            LoggedInUser = t.LoggedInUser;
+            LoggedInUser = string.IsNullOrWhiteSpace(t.LoggedInUser) ? "Chưa đăng nhập" : t.LoggedInUser;
             OperatingSystem = t.OperatingSystem;
             CpuUsagePercent = t.CpuUsagePercent;
             RamSummary = $"{t.RamUsedMb / 1024.0:0.0} / {t.RamTotalMb / 1024.0:0.0} GB";
             DriveCSummary = t.DriveC is null ? "-" : $"{t.DriveC.FreeBytes / (1024.0 * 1024 * 1024):0.0} GB trống ({t.DriveC.UsedPercent:0}%)";
             DriveDSummary = t.DriveD is null ? "-" : $"{t.DriveD.FreeBytes / (1024.0 * 1024 * 1024):0.0} GB trống ({t.DriveD.UsedPercent:0}%)";
-            ActiveApp = string.IsNullOrWhiteSpace(t.ActiveProcessName) ? "-" : t.ActiveProcessName;
+            ActiveApp = string.IsNullOrWhiteSpace(t.ActiveProcessName) ? "Màn hình nền" : t.ActiveProcessName;
             ActiveWebsite = string.IsNullOrWhiteSpace(t.ActiveWebsite) ? "-" : t.ActiveWebsite;
             DeepFreezeLabel = t.DeepFreezeState switch
             {
@@ -79,7 +90,8 @@ public sealed partial class StudentMachineItemViewModel : ObservableObject
 
 /// <summary>
 /// Primary MVVM ViewModel for TouchTech Lab Teacher Console covering all 19 navigation sections,
-/// Light/Dark Mode, Grid/List/FloorPlan views, Quick Actions, and live server integration.
+/// grouped sidebar, collapsible Inspector Panel, 5 KPI Dashboard stats, 16:9 live thumbnail scaling,
+/// right-click actions, permission gating, and Light/Dark themes.
 /// </summary>
 public sealed partial class TeacherMainViewModel : ObservableObject
 {
@@ -88,19 +100,29 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
     [ObservableProperty] private AuthenticatedSession? _currentSession;
     [ObservableProperty] private bool _isDarkMode;
+    [ObservableProperty] private bool _isSidebarCollapsed;
+    [ObservableProperty] private bool _isInspectorOpen = true;
+    [ObservableProperty] private string _activeInspectorTab = "DeviceInfo";
+    [ObservableProperty] private StudentMachineItemViewModel? _selectedMachine;
+    [ObservableProperty] private double _thumbnailCardWidth = 264;
     [ObservableProperty] private NavigationSection _activeSection = NavigationSection.Overview;
+    [ObservableProperty] private string _activeSectionTitle = "Tổng quan phòng máy";
     [ObservableProperty] private ScreenViewMode _viewMode = ScreenViewMode.Grid;
     [ObservableProperty] private LabRoom? _selectedLab;
     [ObservableProperty] private string _searchQuery = string.Empty;
-    [ObservableProperty] private string _statusBanner = "Hệ thống TouchTech Lab đã sẵn sàng.";
+    [ObservableProperty] private string _statusBanner = "Hệ thống TouchTech Lab sẵn sàng — Kết nối LAN TLS 1.3.";
     [ObservableProperty] private MultiControlSessionState _multiControlState = MultiControlSessionState.Idle;
     [ObservableProperty] private bool _isBroadcasting;
+
+    // 5 Dashboard KPI Counters
+    [ObservableProperty] private int _totalMachinesCount;
     [ObservableProperty] private int _onlineCount;
     [ObservableProperty] private int _lockedCount;
     [ObservableProperty] private int _offlineCount;
+    [ObservableProperty] private int _helpRequestsPendingCount;
     [ObservableProperty] private int _selectedCount;
 
-    // Policy editor properties (bound directly to real commands)
+    // Policy editor properties (bound directly to real TeacherServer commands)
     [ObservableProperty] private InternetPolicyMode _internetMode = InternetPolicyMode.AllowAll;
     [ObservableProperty] private string _websiteListText = "edu.vn\nwikipedia.org";
     [ObservableProperty] private ApplicationPolicyMode _appPolicyMode = ApplicationPolicyMode.AllowAll;
@@ -130,7 +152,24 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _generatedRecoveryCode = string.Empty;
     [ObservableProperty] private string _multiControlRequiredApp = string.Empty;
 
+    public double SidebarWidth => IsSidebarCollapsed ? 68 : 232;
+    public double ThumbnailImageHeight => Math.Round((ThumbnailCardWidth - 24) * 9.0 / 16.0);
+    public string ConnectionSummary => _server.IsRunning
+        ? $"LAN TLS · Cổng {_server.BoundPort} · {_server.ConnectedCount} kết nối"
+        : "Máy chủ tạm dừng";
+    public string CurrentUserDisplay => CurrentSession is null
+        ? "Chưa đăng nhập"
+        : $"{CurrentSession.DisplayName} ({CurrentSession.Role})";
+
+    // Permission-aware toolbar enabling
+    public bool CanLockUnlock => RbacPolicy.HasPermission(CurrentSession, Permission.LockUnlock);
+    public bool CanMultiControl => RbacPolicy.HasPermission(CurrentSession, Permission.MultiControl);
+    public bool CanBroadcast => RbacPolicy.HasPermission(CurrentSession, Permission.Broadcast);
+    public bool CanPowerControl => RbacPolicy.HasPermission(CurrentSession, Permission.PowerControl);
+    public bool HasSelectedMachines => SelectedCount > 0 || TotalMachinesCount > 0;
+
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; } = new();
+    public ObservableCollection<NavigationGroupViewModel> NavigationGroups { get; } = new();
     public ObservableCollection<LabRoom> Labs { get; } = new();
     public ObservableCollection<StudentMachineItemViewModel> Machines { get; } = new();
     public ObservableCollection<LabModeProfile> LabModes { get; } = new();
@@ -153,47 +192,89 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         RefreshAllData();
     }
 
+    partial void OnIsSidebarCollapsedChanged(bool value) => OnPropertyChanged(nameof(SidebarWidth));
+    partial void OnThumbnailCardWidthChanged(double value) => OnPropertyChanged(nameof(ThumbnailImageHeight));
+    partial void OnCurrentSessionChanged(AuthenticatedSession? value)
+    {
+        OnPropertyChanged(nameof(CurrentUserDisplay));
+        OnPropertyChanged(nameof(CanLockUnlock));
+        OnPropertyChanged(nameof(CanMultiControl));
+        OnPropertyChanged(nameof(CanBroadcast));
+        OnPropertyChanged(nameof(CanPowerControl));
+    }
+    partial void OnSelectedLabChanged(LabRoom? value) => RefreshMachines();
+
     private void BuildNavigationItems()
     {
         NavigationItems.Clear();
-        (NavigationSection Section, string Title, string Glyph, string Category)[] items =
+        NavigationGroups.Clear();
+
+        // Grouped navigation using Segoe Fluent / MDL2 vector icon glyphs
+        (string Group, (NavigationSection Section, string Title, string Glyph)[] Items)[] groups =
         {
-            (NavigationSection.Overview, "Tổng quan", "🏠", "Chính"),
-            (NavigationSection.Labs, "Phòng máy", "🖥️", "Chính"),
-            (NavigationSection.Monitoring, "Giám sát", "👁️", "Điều hành"),
-            (NavigationSection.RemoteControl, "Điều khiển từ xa", "🖱️", "Điều hành"),
-            (NavigationSection.MultiControl, "Đồng bộ thao tác", "⚡", "Điều hành"),
-            (NavigationSection.Broadcast, "Trình chiếu", "📽️", "Điều hành"),
-            (NavigationSection.Internet, "Internet", "🌐", "Chính sách"),
-            (NavigationSection.Applications, "Ứng dụng", "📦", "Chính sách"),
-            (NavigationSection.SoftwareDeployment, "Cài đặt phần mềm", "💿", "Chính sách"),
-            (NavigationSection.Wallpaper, "Hình nền", "🖼️", "Cấu hình"),
-            (NavigationSection.Browser, "Trình duyệt", "🧭", "Cấu hình"),
-            (NavigationSection.Devices, "Thiết bị", "🔌", "Cấu hình"),
-            (NavigationSection.Files, "Gửi và thu bài", "📂", "Giảng dạy"),
-            (NavigationSection.Communication, "Giao tiếp", "💬", "Giảng dạy"),
-            (NavigationSection.Exams, "Kiểm tra", "📝", "Giảng dạy"),
-            (NavigationSection.AuditLogs, "Nhật ký", "📜", "Hệ thống"),
-            (NavigationSection.Administration, "Quản trị", "🛡️", "Hệ thống"),
-            (NavigationSection.Updates, "Cập nhật", "🔄", "Hệ thống"),
-            (NavigationSection.Settings, "Cài đặt", "⚙️", "Hệ thống")
+            ("Giám sát & Điều hành", new[]
+            {
+                (NavigationSection.Overview, "Tổng quan", "\uE80F"),
+                (NavigationSection.Labs, "Phòng máy", "\uE7F4"),
+                (NavigationSection.Monitoring, "Giám sát", "\uE7B3"),
+                (NavigationSection.RemoteControl, "Điều khiển từ xa", "\uE962"),
+                (NavigationSection.MultiControl, "Đồng bộ thao tác", "\uE945"),
+                (NavigationSection.Broadcast, "Trình chiếu", "\uEC15")
+            }),
+            ("Chính sách & Bảo mật", new[]
+            {
+                (NavigationSection.Internet, "Internet", "\uE774"),
+                (NavigationSection.Applications, "Ứng dụng", "\uE74C"),
+                (NavigationSection.SoftwareDeployment, "Cài đặt phần mềm", "\uE896")
+            }),
+            ("Cấu hình thiết bị", new[]
+            {
+                (NavigationSection.Wallpaper, "Hình nền", "\uEB9F"),
+                (NavigationSection.Browser, "Trình duyệt", "\uE774"),
+                (NavigationSection.Devices, "Thiết bị", "\uE88E")
+            }),
+            ("Giảng dạy & Tương tác", new[]
+            {
+                (NavigationSection.Files, "Gửi và thu bài", "\uE8B7"),
+                (NavigationSection.Communication, "Giao tiếp", "\uE8BD"),
+                (NavigationSection.Exams, "Kiểm tra", "\uE7C3")
+            }),
+            ("Quản trị hệ thống", new[]
+            {
+                (NavigationSection.AuditLogs, "Nhật ký", "\uE81C"),
+                (NavigationSection.Administration, "Quản trị", "\uEA18"),
+                (NavigationSection.Updates, "Cập nhật", "\uE895"),
+                (NavigationSection.Settings, "Cài đặt", "\uE713")
+            })
         };
 
-        foreach (var item in items)
+        foreach (var (groupTitle, items) in groups)
         {
-            NavigationItems.Add(new NavigationItemViewModel
+            var g = new NavigationGroupViewModel { GroupTitle = groupTitle };
+            foreach (var (section, title, glyph) in items)
             {
-                Section = item.Section,
-                Title = item.Title,
-                IconGlyph = item.Glyph,
-                Category = item.Category
-            });
+                var vm = new NavigationItemViewModel
+                {
+                    Section = section,
+                    Title = title,
+                    IconGlyph = glyph,
+                    Category = groupTitle,
+                    IsActive = section == ActiveSection
+                };
+                NavigationItems.Add(vm);
+                g.Items.Add(vm);
+            }
+            NavigationGroups.Add(g);
         }
     }
 
     private void WireServerEvents()
     {
-        _server.DeviceUpdated += dev => _uiDispatch(() => UpsertMachineVm(dev));
+        _server.DeviceUpdated += dev => _uiDispatch(() =>
+        {
+            UpsertMachineVm(dev);
+            OnPropertyChanged(nameof(ConnectionSummary));
+        });
         _server.ScreenFrameReceived += frame => _uiDispatch(() =>
         {
             var vm = Machines.FirstOrDefault(m => m.DeviceId == frame.DeviceId);
@@ -206,7 +287,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         _server.HelpRequestReceived += req => _uiDispatch(() =>
         {
             HelpRequests.Insert(0, req);
-            StatusBanner = $"Yêu cầu trợ giúp mới từ {req.MachineName} ({req.StudentName}): {req.Message}";
+            HelpRequestsPendingCount = HelpRequests.Count(h => !h.IsResolved);
+            StatusBanner = $"Yêu cầu trợ giúp từ {req.MachineName} ({req.StudentName}): {req.Message}";
         });
         _server.MultiControl.StateChanged += (st, _) => _uiDispatch(() => MultiControlState = st);
     }
@@ -242,6 +324,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
         RefreshMachines();
         RefreshAuditLogs();
+        OnPropertyChanged(nameof(ConnectionSummary));
     }
 
     [RelayCommand]
@@ -253,8 +336,16 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         {
             var vm = new StudentMachineItemViewModel { DeviceId = d.DeviceId };
             vm.UpdateFrom(d);
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(StudentMachineItemViewModel.IsSelected))
+                {
+                    RecalculateCounters();
+                }
+            };
             Machines.Add(vm);
         }
+        SelectedMachine ??= Machines.FirstOrDefault();
         RecalculateCounters();
     }
 
@@ -277,7 +368,15 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         {
             var vm = new StudentMachineItemViewModel { DeviceId = device.DeviceId };
             vm.UpdateFrom(device);
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(StudentMachineItemViewModel.IsSelected))
+                {
+                    RecalculateCounters();
+                }
+            };
             Machines.Add(vm);
+            SelectedMachine ??= vm;
         }
         else
         {
@@ -288,16 +387,41 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
     private void RecalculateCounters()
     {
+        TotalMachinesCount = Machines.Count;
         OnlineCount = Machines.Count(m => m.Status == MachineStatus.Online);
         LockedCount = Machines.Count(m => m.Status == MachineStatus.Locked);
         OfflineCount = Machines.Count(m => m.Status == MachineStatus.Offline);
         SelectedCount = Machines.Count(m => m.IsSelected);
+        HelpRequestsPendingCount = HelpRequests.Count(h => !h.IsResolved);
+        OnPropertyChanged(nameof(HasSelectedMachines));
     }
 
     public List<string> GetTargetDeviceIdsOrAllOnline()
     {
         var selected = Machines.Where(m => m.IsSelected).Select(m => m.DeviceId).ToList();
         return selected.Count > 0 ? selected : Machines.Select(m => m.DeviceId).ToList();
+    }
+
+    [RelayCommand]
+    private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
+
+    [RelayCommand]
+    private void ToggleInspector() => IsInspectorOpen = !IsInspectorOpen;
+
+    [RelayCommand]
+    private void OpenInspectorTab(string tabKey)
+    {
+        ActiveInspectorTab = tabKey;
+        IsInspectorOpen = true;
+    }
+
+    [RelayCommand]
+    private void InspectMachine(StudentMachineItemViewModel? machine)
+    {
+        if (machine is null) return;
+        SelectedMachine = machine;
+        ActiveInspectorTab = "DeviceInfo";
+        IsInspectorOpen = true;
     }
 
     [RelayCommand]
@@ -324,10 +448,75 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     private void Navigate(NavigationSection section)
     {
         ActiveSection = section;
+        foreach (var item in NavigationItems)
+        {
+            item.IsActive = item.Section == section;
+        }
+        ActiveSectionTitle = NavigationItems.FirstOrDefault(i => i.Section == section)?.Title ?? "TouchTech Lab";
+
+        // Synchronize contextual Inspector tab when switching policy/configuration modules
+        ActiveInspectorTab = section switch
+        {
+            NavigationSection.Internet => "Internet",
+            NavigationSection.Applications => "Applications",
+            NavigationSection.SoftwareDeployment => "InstallBlocker",
+            NavigationSection.Wallpaper => "Wallpaper",
+            NavigationSection.Browser => "Browser",
+            NavigationSection.Communication => "Notifications",
+            NavigationSection.Labs => "LabMode",
+            _ => ActiveInspectorTab
+        };
+        if (section is NavigationSection.Internet or NavigationSection.Applications or NavigationSection.SoftwareDeployment
+            or NavigationSection.Wallpaper or NavigationSection.Browser or NavigationSection.Communication)
+        {
+            IsInspectorOpen = true;
+        }
+
         if (section == NavigationSection.AuditLogs) RefreshAuditLogs();
     }
 
-    // --- Quick Actions & Core Commands (All wired to real TeacherServer!) ---
+    // --- Single-Machine Context Menu Commands ---
+    [RelayCommand]
+    private async Task LockSingleMachineAsync(StudentMachineItemViewModel? machine)
+    {
+        if (!EnsureLoggedIn() || machine is null) return;
+        var res = await _server.SetLockStateAsync(CurrentSession!, new[] { machine.DeviceId }, lockInput: true, blankScreen: false);
+        ApplyResults($"Khóa {machine.MachineName}", res);
+    }
+
+    [RelayCommand]
+    private async Task BlankSingleMachineAsync(StudentMachineItemViewModel? machine)
+    {
+        if (!EnsureLoggedIn() || machine is null) return;
+        var res = await _server.SetLockStateAsync(CurrentSession!, new[] { machine.DeviceId }, lockInput: true, blankScreen: true);
+        ApplyResults($"Làm đen màn hình {machine.MachineName}", res);
+    }
+
+    [RelayCommand]
+    private async Task UnlockSingleMachineAsync(StudentMachineItemViewModel? machine)
+    {
+        if (!EnsureLoggedIn() || machine is null) return;
+        var res = await _server.SetLockStateAsync(CurrentSession!, new[] { machine.DeviceId }, lockInput: false, blankScreen: false);
+        ApplyResults($"Mở khóa {machine.MachineName}", res);
+    }
+
+    [RelayCommand]
+    private async Task ScreenshotSingleMachineAsync(StudentMachineItemViewModel? machine)
+    {
+        if (!EnsureLoggedIn() || machine is null) return;
+        var res = await _server.CaptureScreenshotAsync(CurrentSession!, new[] { machine.DeviceId });
+        ApplyResults($"Chụp màn hình {machine.MachineName}", res);
+    }
+
+    [RelayCommand]
+    private async Task WakeSingleMachineAsync(StudentMachineItemViewModel? machine)
+    {
+        if (!EnsureLoggedIn() || machine is null) return;
+        var res = await _server.SendWakeOnLanAsync(CurrentSession!, new[] { machine.DeviceId });
+        ApplyResults($"Wake-on-LAN {machine.MachineName}", res);
+    }
+
+    // --- Bulk Toolbar & Policy Commands (All wired to real TeacherServer!) ---
     [RelayCommand]
     private async Task LockSelectedAsync()
     {
@@ -358,7 +547,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         if (!EnsureLoggedIn()) return;
         string sid = await _server.StartMultiControlAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(),
             string.IsNullOrWhiteSpace(MultiControlRequiredApp) ? null : MultiControlRequiredApp);
-        StatusBanner = $"Đã bắt đầu phiên Multi-Control ({sid[..8]}). Nhấn nút Dừng khẩn cấp để ngắt ngay.";
+        StatusBanner = $"Đã bắt đầu Multi-Control ({sid[..8]}). Nhấn Dừng khẩn cấp để ngắt ngay.";
     }
 
     [RelayCommand]
@@ -375,7 +564,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         if (!EnsureLoggedIn()) return;
         await _server.StopMultiControlAsync(CurrentSession!, isEmergencyStop: true);
-        StatusBanner = "ĐÃ DỪNG KHẨN CẤP MULTI-CONTROL trên toàn bộ máy đã chọn.";
+        StatusBanner = "ĐÃ DỪNG KHẨN CẤP MULTI-CONTROL trên toàn bộ máy mục tiêu.";
     }
 
     [RelayCommand]
@@ -388,7 +577,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
                 new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Màn hình giáo viên", true, true));
             IsBroadcasting = true;
-            ApplyResults("Bắt đầu trình chiếu màn hình giáo viên", res);
+            ApplyResults("Bắt đầu trình chiếu", res);
         }
         else
         {
@@ -411,7 +600,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             PreserveTeacherLanConnection = true
         };
         var res = await _server.ApplyInternetPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), pol);
-        ApplyResults($"Áp dụng chính sách Internet ({InternetMode})", res);
+        ApplyResults($"Chính sách Internet ({InternetMode})", res);
     }
 
     [RelayCommand]
@@ -427,7 +616,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             BlockPortableApps = BlockPortableApps
         };
         var res = await _server.ApplyApplicationPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), pol);
-        ApplyResults($"Áp dụng chính sách ứng dụng ({AppPolicyMode})", res);
+        ApplyResults($"Chính sách ứng dụng ({AppPolicyMode})", res);
     }
 
     [RelayCommand]
@@ -451,7 +640,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             Exceptions = exceptions
         };
         var res = await _server.ApplyInstallRestrictionPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), pol);
-        ApplyResults($"Chính sách chặn cài đặt ({DriveBlockMode} / {DriveEnforcementMode})", res);
+        ApplyResults($"Chặn cài đặt ({DriveBlockMode} / {DriveEnforcementMode})", res);
     }
 
     [RelayCommand]
@@ -459,7 +648,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         if (!EnsureLoggedIn()) return;
         var res = await _server.RollbackInstallRestrictionPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline());
-        ApplyResults("Khôi phục chính sách chặn cài đặt ổ C/D", res);
+        ApplyResults("Khôi phục chính sách chặn cài đặt", res);
     }
 
     [RelayCommand]
@@ -474,7 +663,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         };
         var res = await _server.ApplyWallpaperAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), pol,
             string.IsNullOrWhiteSpace(SelectedWallpaperPath) ? null : SelectedWallpaperPath);
-        ApplyResults("Cài đặt hình nền hàng loạt", res);
+        ApplyResults("Cài đặt hình nền", res);
     }
 
     [RelayCommand]
@@ -500,7 +689,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             ApplyToEdge = true
         };
         var res = await _server.ApplyBrowserPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), pol);
-        ApplyResults("Cấu hình trình duyệt Chrome & Edge", res);
+        ApplyResults("Cấu hình trình duyệt", res);
     }
 
     [RelayCommand]
@@ -516,7 +705,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             MuteAudio = MuteAudio
         };
         var res = await _server.ApplyDeviceControlPolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), pol);
-        ApplyResults("Áp dụng chính sách thiết bị (giữ nguyên phím/chuột USB)", res);
+        ApplyResults("Chính sách thiết bị", res);
     }
 
     [RelayCommand]
@@ -531,7 +720,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     private async Task SendAnnouncementAsync()
     {
         if (!EnsureLoggedIn() || string.IsNullOrWhiteSpace(AnnouncementText)) return;
-        var res = await _server.SendNotificationAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), "Thông báo từ Giáo viên", AnnouncementText);
+        var res = await _server.SendNotificationAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), "Thông báo", AnnouncementText);
         AnnouncementText = string.Empty;
         ApplyResults("Gửi thông báo", res);
     }
@@ -564,7 +753,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         if (!EnsureLoggedIn() || SelectedLab is null) return;
         var res = await _server.RequestAttendanceAsync(CurrentSession!, SelectedLab.LabId);
-        ApplyResults("Gửi yêu cầu điểm danh", res);
+        ApplyResults("Điểm danh", res);
     }
 
     [RelayCommand]
@@ -573,8 +762,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         if (!EnsureLoggedIn() || SelectedLab is null) return;
         var picked = _server.PickRandomOnlineStudent(CurrentSession!, SelectedLab.LabId);
         StatusBanner = picked is null
-            ? "Không có máy học sinh trực tuyến để chọn ngẫu nhiên."
-            : $"Học sinh được chọn ngẫu nhiên: {picked.MachineName} ({picked.LatestTelemetry?.LoggedInUser ?? picked.IpAddress})";
+            ? "Không có máy học sinh trực tuyến."
+            : $"Chọn ngẫu nhiên: {picked.MachineName} ({picked.LatestTelemetry?.LoggedInUser ?? picked.IpAddress})";
     }
 
     [RelayCommand]
@@ -592,7 +781,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         NewLabBuilding = string.Empty;
         RefreshAllData();
         SelectedLab = Labs.FirstOrDefault(l => l.LabId == lab.LabId);
-        StatusBanner = $"Đã tạo phòng máy mới: {lab.Name}.";
+        StatusBanner = $"Đã tạo phòng máy: {lab.Name}.";
     }
 
     [RelayCommand]
@@ -600,13 +789,13 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         if (!EnsureLoggedIn() || string.IsNullOrWhiteSpace(RecoveryDeviceId) || string.IsNullOrWhiteSpace(RecoveryChallengeNonce))
         {
-            StatusBanner = "Vui lòng nhập Mã thiết bị và Chuỗi thử thách (Challenge).";
+            StatusBanner = "Vui lòng nhập Mã thiết bị và Chuỗi thử thách.";
             return;
         }
         try
         {
             GeneratedRecoveryCode = _server.GenerateEmergencyRecoveryCode(CurrentSession!, RecoveryDeviceId.Trim(), RecoveryChallengeNonce.Trim());
-            StatusBanner = $"Đã sinh mã phục hồi khẩn cấp cho {RecoveryDeviceId}: {GeneratedRecoveryCode}";
+            StatusBanner = $"Mã phục hồi khẩn cấp cho {RecoveryDeviceId}: {GeneratedRecoveryCode}";
         }
         catch (Exception ex)
         {
@@ -618,7 +807,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         if (CurrentSession is null)
         {
-            StatusBanner = "Vui lòng đăng nhập tài khoản quản trị hoặc giáo viên trước khi thực hiện lệnh.";
+            StatusBanner = "Vui lòng đăng nhập tài khoản trước khi thực hiện lệnh.";
             return false;
         }
         return true;

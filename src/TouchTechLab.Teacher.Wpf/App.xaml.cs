@@ -60,12 +60,17 @@ public partial class App : Application
 
     public void ApplyTheme(bool darkMode)
     {
-        var dict = new ResourceDictionary
+        var themeDict = new ResourceDictionary
         {
             Source = new Uri(darkMode ? "Themes/DarkTheme.xaml" : "Themes/LightTheme.xaml", UriKind.Relative)
         };
+        var dsDict = new ResourceDictionary
+        {
+            Source = new Uri("Themes/DesignSystem.xaml", UriKind.Relative)
+        };
         Resources.MergedDictionaries.Clear();
-        Resources.MergedDictionaries.Add(dict);
+        Resources.MergedDictionaries.Add(themeDict);
+        Resources.MergedDictionaries.Add(dsDict);
     }
 
     protected override async void OnExit(ExitEventArgs e)

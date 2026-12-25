@@ -2,47 +2,118 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:enums="clr-namespace:TouchTechLab.Core.Enums;assembly=TouchTechLab.Core"
-        Title="TouchTech Lab"
-        Height="840" Width="1400" MinHeight="640" MinWidth="1040"
+        xmlns:conv="clr-namespace:TouchTechLab.Teacher.Wpf.Converters"
+        Title="TouchTech Lab — Quản lý Phòng Máy"
+        Height="900" Width="1540" MinHeight="700" MinWidth="1160"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
-        FontFamily="pack://application:,,,/Themes/#GeorgiaAcademic, Georgia, Cambria">
+        FontFamily="{StaticResource AppFontFamily}"
+        FontSize="{StaticResource FontSizeBody}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType">
+
+  <Window.Resources>
+    <conv:ByteArrayToImageConverter x:Key="BytesToImage" />
+    <conv:MachineStatusToBrushConverter x:Key="StatusToBrush" />
+    <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
+    <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True" />
+    <conv:NullToVisibilityConverter x:Key="NullToVis" ShowWhenNull="True" />
+    <conv:NullToVisibilityConverter x:Key="NotNullToVis" ShowWhenNull="False" />
+    <conv:SelectedCardBorderConverter x:Key="SelectedBorder" />
+    <conv:SelectedCardBackgroundConverter x:Key="SelectedBg" />
+  </Window.Resources>
 
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="196" />
+      <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
 
-    <!-- Minimal Sidebar -->
-    <Border Grid.Column="0" Background="{DynamicResource SidebarBackgroundBrush}"
+    <!-- ==================== COLLAPSIBLE GROUPED SIDEBAR (232px / 68px) ==================== -->
+    <Border Grid.Column="0" Width="{Binding SidebarWidth}"
+            Background="{DynamicResource SidebarBackgroundBrush}"
             BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,1,0">
       <DockPanel>
-        <Border DockPanel.Dock="Top" Padding="16,14" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
-          <TextBlock Text="TOUCHTECH LAB" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource BrandAccentBrush}" />
+        <!-- Brand Logo + Collapse Button -->
+        <Border DockPanel.Dock="Top" Height="64" Padding="16,0"
+                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
+          <DockPanel LastChildFill="True">
+            <Button DockPanel.Dock="Right" Command="{Binding ToggleSidebarCommand}"
+                    ToolTip="Thu gọn / Mở rộng thanh điều hướng"
+                    Width="36" Height="36" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                    Foreground="{DynamicResource TextSecondaryBrush}">
+              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE700;" FontSize="16" />
+            </Button>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                        Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVis}}">
+              <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource PrimaryBrush}" Margin="0,0,10,0">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7F4;" Foreground="White"
+                           FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Text="TouchTech Lab" FontSize="18" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+          </DockPanel>
         </Border>
 
-        <Border DockPanel.Dock="Bottom" Padding="10" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0">
-          <Button Content="Sáng / Tối"
-                  Command="{Binding ToggleThemeCommand}"
-                  Padding="8,5" Background="Transparent"
-                  Foreground="{DynamicResource TextSecondaryBrush}"
-                  BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" Cursor="Hand" />
-        </Border>
-
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <ItemsControl ItemsSource="{Binding NavigationItems}" Margin="6,6">
+        <!-- Grouped Navigation Items -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,12">
+          <ItemsControl ItemsSource="{Binding NavigationGroups}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Button Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                        CommandParameter="{Binding Section}"
-                        HorizontalContentAlignment="Left"
-                        Padding="10,6" Margin="0,1"
-                        Background="Transparent" Foreground="{DynamicResource TextPrimaryBrush}"
-                        BorderThickness="0" Cursor="Hand">
-                  <TextBlock Text="{Binding Title}" FontSize="12.5" VerticalAlignment="Center" />
-                </Button>
+                <StackPanel Margin="0,0,0,14">
+                  <TextBlock Text="{Binding GroupTitle}" FontSize="12" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextSecondaryBrush}" Margin="10,0,0,6"
+                             Visibility="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVis}}" />
+                  <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Button Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding Section}"
+                                ToolTip="{Binding Title}"
+                                Height="40" Margin="0,2" Padding="10,0"
+                                HorizontalContentAlignment="Left" Cursor="Hand" BorderThickness="0">
+                          <Button.Style>
+                            <Style TargetType="Button">
+                              <Setter Property="Background" Value="Transparent" />
+                              <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                              <Setter Property="Template">
+                                <Setter.Value>
+                                  <ControlTemplate TargetType="Button">
+                                    <Border x:Name="NavBd" Background="{TemplateBinding Background}"
+                                            CornerRadius="8" Padding="{TemplateBinding Padding}">
+                                      <ContentPresenter VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                      <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="NavBd" Property="Background" Value="{DynamicResource ScreenSurfaceBrush}" />
+                                      </Trigger>
+                                      <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                        <Setter TargetName="NavBd" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                      </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                  </ControlTemplate>
+                                </Setter.Value>
+                              </Setter>
+                            </Style>
+                          </Button.Style>
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="{Binding IconGlyph}"
+                                       FontSize="16" Width="26" TextAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeNav}" Margin="8,0,0,0"
+                                       VerticalAlignment="Center"
+                                       Visibility="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVis}}" />
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -50,11 +121,13 @@
       </DockPanel>
     </Border>
 
-    <!-- Main Area -->
+    <!-- ==================== RIGHT MAIN CONTENT ==================== -->
     <DockPanel Grid.Column="1">
-      <!-- Compact Top Header -->
-      <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundBrush}"
-              BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="12,8">
+
+      <!-- ==================== HEADER BAR (64px) ==================== -->
+      <Border DockPanel.Dock="Top" Height="64" Padding="24,0"
+              Background="{DynamicResource CardBackgroundBrush}"
+              BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -62,206 +135,470 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
 
+          <!-- Left: Lab Selector + Machine Search -->
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-            <ComboBox ItemsSource="{Binding Labs}" SelectedItem="{Binding SelectedLab}" DisplayMemberPath="Name" Width="190" Margin="0,0,8,0" />
-            <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" Width="165" Padding="6,3" />
-            <Button Content="Tìm" Command="{Binding RefreshMachinesCommand}" Margin="4,0,0,0" Padding="10,3"
-                    Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
+            <ComboBox ItemsSource="{Binding Labs}" SelectedItem="{Binding SelectedLab}" DisplayMemberPath="Name"
+                      Style="{StaticResource ModernComboBoxStyle}" Width="230" Margin="0,0,12,0" ToolTip="Chọn phòng máy" />
+            <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                     Style="{StaticResource ModernTextBoxStyle}" Width="220" Margin="0,0,8,0"
+                     ToolTip="Tìm theo tên máy, IP hoặc học sinh" />
+            <Button Style="{StaticResource SecondaryButtonStyle}" Height="38" Command="{Binding RefreshMachinesCommand}" ToolTip="Tìm kiếm / Làm mới">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE721;" FontSize="15" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock Text="Tìm" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
           </StackPanel>
 
+          <!-- Right: Connection Info, Notifications, Account, Settings, Light/Dark -->
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Margin="0,0,12,0" FontSize="12" Foreground="{DynamicResource SuccessBrush}" FontWeight="Bold">
-              <Run Text="● " /><Run Text="{Binding OnlineCount}" />
-            </TextBlock>
-            <TextBlock Margin="0,0,12,0" FontSize="12" Foreground="{DynamicResource WarningBrush}" FontWeight="Bold">
-              <Run Text="● " /><Run Text="{Binding LockedCount}" />
-            </TextBlock>
-            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}">
-              <Run Text="● " /><Run Text="{Binding OfflineCount}" />
-            </TextBlock>
+            <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="8" Padding="12,6" Margin="0,0,12,0" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ConnectionSummary}" FontSize="{StaticResource FontSizeCaption}"
+                           Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+
+            <Button Style="{StaticResource SecondaryButtonStyle}" Height="38" Padding="10,0" Margin="0,0,8,0"
+                    Command="{Binding OpenInspectorTabCommand}" CommandParameter="Notifications" ToolTip="Thông báo &amp; Yêu cầu hỗ trợ">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEA8F;" FontSize="16" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding HelpRequestsPendingCount}" FontSize="13" FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Border Background="{DynamicResource ScreenSurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="12,6" Margin="0,0,8,0" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE77B;" FontSize="15"
+                           Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CurrentUserDisplay}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <Button Style="{StaticResource SecondaryButtonStyle}" Height="38" Width="38" Padding="0" Margin="0,0,8,0"
+                    Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Settings}" ToolTip="Cài đặt">
+              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE713;" FontSize="16" />
+            </Button>
+
+            <Button Style="{StaticResource SecondaryButtonStyle}" Height="38" Width="38" Padding="0"
+                    Command="{Binding ToggleThemeCommand}" ToolTip="Chuyển Light Mode / Dark Mode">
+              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE708;" FontSize="16" />
+            </Button>
           </StackPanel>
         </Grid>
       </Border>
 
-      <!-- Icon-First Action Bar -->
-      <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundBrush}"
-              BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="12,6">
-        <WrapPanel>
-          <Button Content="&#xE762;" FontFamily="Segoe MDL2 Assets" ToolTip="Chọn tất cả" Command="{Binding SelectAllMachinesCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" ToolTip="Bỏ chọn" Command="{Binding ClearSelectionCommand}" Margin="0,0,10,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="&#xE72E;" FontFamily="Segoe MDL2 Assets" ToolTip="Khóa chuột &amp; bàn phím" Command="{Binding LockSelectedCommand}" Margin="0,0,4,0" Padding="10,5" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" />
-          <Button Content="&#xED1A;" FontFamily="Segoe MDL2 Assets" ToolTip="Làm đen màn hình" Command="{Binding BlankScreenSelectedCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="&#xE785;" FontFamily="Segoe MDL2 Assets" ToolTip="Mở khóa tất cả" Command="{Binding UnlockAllMachinesCommand}" Margin="0,0,10,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="&#xE945;" FontFamily="Segoe MDL2 Assets" ToolTip="Đồng bộ thao tác (Multi-Control)" Command="{Binding StartMultiControlCommand}" Margin="0,0,4,0" Padding="10,5" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" />
-          <Button Content="&#xE71A;" FontFamily="Segoe MDL2 Assets" ToolTip="Dừng khẩn cấp (Ctrl+Alt+Pause)" Command="{Binding EmergencyStopMultiControlCommand}" Margin="0,0,10,0" Padding="10,5" Background="{DynamicResource DangerBrush}" Foreground="White" BorderThickness="0" />
-          <Button Content="&#xE7F4;" FontFamily="Segoe MDL2 Assets" ToolTip="Trình chiếu" Command="{Binding ToggleBroadcastCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="&#xE73E;" FontFamily="Segoe MDL2 Assets" ToolTip="Điểm danh" Command="{Binding RequestAttendanceCommand}" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="&#xE7E8;" FontFamily="Segoe MDL2 Assets" ToolTip="Bật máy (Wake-on-LAN)" Command="{Binding PowerActionCommand}" CommandParameter="WakeOnLan" Margin="0,0,4,0" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-          <Button Content="&#xE777;" FontFamily="Segoe MDL2 Assets" ToolTip="Khởi động lại" Command="{Binding PowerActionCommand}" CommandParameter="Restart" Padding="9,5" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-        </WrapPanel>
+      <!-- ==================== FOOTER STATUS BAR ==================== -->
+      <Border DockPanel.Dock="Bottom" Padding="24,10"
+              Background="{DynamicResource CardBackgroundBrush}"
+              BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="Khóa và mở khóa do giáo viên quyết định · Không tự động mở khóa"
+                     FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+          <TextBlock Text="{Binding StatusBanner}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimaryBrush}" />
+        </DockPanel>
       </Border>
 
-      <!-- Slim Status Footer -->
-      <Border DockPanel.Dock="Bottom" Background="{DynamicResource CardBackgroundBrush}"
-              BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0" Padding="12,5">
-        <TextBlock Text="{Binding StatusBanner}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
-      </Border>
-
-      <!-- Spacious Workspace -->
-      <Grid Margin="10">
+      <!-- ==================== BODY: DASHBOARD + TOOLBAR + MONITOR + COLLAPSIBLE INSPECTOR ==================== -->
+      <Grid Margin="24,16,24,16">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="3*" />
-          <ColumnDefinition Width="10" />
-          <ColumnDefinition Width="290" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- Machines Canvas -->
-        <Border Grid.Column="0" Background="{DynamicResource CardBackgroundBrush}"
-                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10">
-          <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Content="Lưới" Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.Grid}" Padding="8,3" Margin="2,0" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-                <Button Content="Danh sách" Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.List}" Padding="8,3" Margin="2,0" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-                <Button Content="Sơ đồ" Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.FloorPlan}" Padding="8,3" Margin="2,0" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-              </StackPanel>
-              <TextBlock Text="Phòng máy" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+        <!-- Primary Monitoring Column -->
+        <DockPanel Grid.Column="0">
+
+          <!-- Page Title + 5 Dashboard KPI Stat Cards -->
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <DockPanel Margin="0,0,0,14">
+              <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Height="38"
+                      Command="{Binding ToggleInspectorCommand}" ToolTip="Mở / Thu gọn bảng chi tiết bên phải">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8A0;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <TextBlock Text="Bảng chi tiết" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <TextBlock Text="{Binding ActiveSectionTitle}" FontSize="{StaticResource FontSizePageTitle}" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
             </DockPanel>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-              <ItemsControl ItemsSource="{Binding Machines}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Width="184" Margin="4" Padding="8" CornerRadius="4"
-                            Background="{DynamicResource AppBackgroundBrush}"
-                            BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1">
-                      <StackPanel>
-                        <DockPanel>
-                          <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected}" />
-                          <TextBlock Text="{Binding MachineName}" FontWeight="Bold" FontSize="12.5" />
-                        </DockPanel>
-                        <Border Height="74" Margin="0,5" Background="{DynamicResource ScreenSurfaceBrush}"
-                                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="2">
-                          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="{Binding StatusDisplay}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding ActiveApp}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="156" />
+            <!-- 5 KPI Stat Cards -->
+            <UniformGrid Columns="5">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="16,12" Margin="0,0,12,0">
+                <StackPanel>
+                  <TextBlock Text="Tổng số máy" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding TotalMachinesCount}" FontSize="{StaticResource FontSizeStatValue}" FontWeight="Bold"
+                             Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CardBorderStyle}" Padding="16,12" Margin="0,0,12,0">
+                <StackPanel>
+                  <TextBlock Text="Máy trực tuyến" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding OnlineCount}" FontSize="{StaticResource FontSizeStatValue}" FontWeight="Bold"
+                             Foreground="{DynamicResource SuccessBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CardBorderStyle}" Padding="16,12" Margin="0,0,12,0">
+                <StackPanel>
+                  <TextBlock Text="Máy ngoại tuyến" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding OfflineCount}" FontSize="{StaticResource FontSizeStatValue}" FontWeight="Bold"
+                             Foreground="{DynamicResource OfflineBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CardBorderStyle}" Padding="16,12" Margin="0,0,12,0">
+                <StackPanel>
+                  <TextBlock Text="Máy đang khóa" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding LockedCount}" FontSize="{StaticResource FontSizeStatValue}" FontWeight="Bold"
+                             Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource CardBorderStyle}" Padding="16,12">
+                <StackPanel>
+                  <TextBlock Text="Máy cần hỗ trợ" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                  <TextBlock Text="{Binding HelpRequestsPendingCount}" FontSize="{StaticResource FontSizeStatValue}" FontWeight="Bold"
+                             Foreground="{DynamicResource InfoBrush}" Margin="0,4,0,0" />
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+          </StackPanel>
+
+          <!-- ==================== GROUPED ACTION TOOLBAR (40px height buttons) ==================== -->
+          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="12" Margin="0,0,0,16">
+            <DockPanel LastChildFill="True">
+              <!-- Right: Thumbnail Size Slider + View Modes -->
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <TextBlock Text="Kích cỡ" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Slider Minimum="210" Maximum="380" Value="{Binding ThumbnailCardWidth}" Width="96" VerticalAlignment="Center" Margin="0,0,12,0"
+                        ToolTip="Thay đổi kích thước ảnh thu nhỏ 16:9" />
+                <Button Style="{StaticResource SecondaryButtonStyle}" Height="36" Padding="10,0" Margin="0,0,4,0"
+                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.Grid}" ToolTip="Chế độ lưới">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xF0E2;" FontSize="15" />
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Height="36" Padding="10,0" Margin="0,0,4,0"
+                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.List}" ToolTip="Chế độ bảng">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8FD;" FontSize="15" />
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Height="36" Padding="10,0"
+                        Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static enums:ScreenViewMode.FloorPlan}" ToolTip="Sơ đồ phòng máy">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE80A;" FontSize="15" />
+                </Button>
+              </StackPanel>
+
+              <!-- Left: Grouped Actions (Selection | Lock | Control | Overflow) -->
+              <WrapPanel VerticalAlignment="Center">
+                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,12,0" VerticalAlignment="Center">
+                  <TextBlock FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}">
+                    <Run Text="Đã chọn: " /><Run Text="{Binding SelectedCount}" />
+                  </TextBlock>
+                </Border>
+
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Command="{Binding SelectAllMachinesCommand}" ToolTip="Chọn toàn bộ máy">
+                  <TextBlock Text="Chọn tất cả" />
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,16,0" Command="{Binding ClearSelectionCommand}" ToolTip="Bỏ chọn">
+                  <TextBlock Text="Bỏ chọn" />
+                </Button>
+
+                <!-- Lock Group -->
+                <Button Style="{StaticResource WarningButtonStyle}" Margin="0,0,8,0"
+                        IsEnabled="{Binding CanLockUnlock}" Command="{Binding LockSelectedCommand}" ToolTip="Khóa bàn phím &amp; chuột (không hẹn giờ)">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE72E;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Khóa máy" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
+                        IsEnabled="{Binding CanLockUnlock}" Command="{Binding BlankScreenSelectedCommand}" ToolTip="Làm đen màn hình học sinh">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xED1A;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Đen màn hình" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,16,0"
+                        IsEnabled="{Binding CanLockUnlock}" Command="{Binding UnlockAllMachinesCommand}" ToolTip="Mở khóa toàn bộ máy trong phòng">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE785;" FontSize="15" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Mở khóa tất cả" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <!-- Primary Control & Danger Group -->
+                <Button Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
+                        IsEnabled="{Binding CanMultiControl}" Command="{Binding StartMultiControlCommand}" ToolTip="Đồng bộ thao tác hàng loạt (Multi-Control)">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE945;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Multi-Control" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource DangerButtonStyle}" Margin="0,0,8,0"
+                        IsEnabled="{Binding CanMultiControl}" Command="{Binding EmergencyStopMultiControlCommand}" ToolTip="Dừng khẩn cấp Multi-Control (Ctrl+Alt+Pause)">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE71A;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Dừng khẩn cấp" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"
+                        IsEnabled="{Binding CanBroadcast}" Command="{Binding ToggleBroadcastCommand}" ToolTip="Trình chiếu màn hình tới lớp">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEC15;" FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Trình chiếu" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+
+                <!-- Overflow Menu for Secondary & Power Actions -->
+                <Button x:Name="OverflowMenuButton" Style="{StaticResource SecondaryButtonStyle}" Click="OnOverflowMenuClick" ToolTip="Thao tác mở rộng">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Thêm" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE70D;" FontSize="12" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Button.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Điểm danh học sinh" Command="{Binding RequestAttendanceCommand}" />
+                      <MenuItem Header="Chọn ngẫu nhiên học sinh" Command="{Binding PickRandomStudentCommand}" />
+                      <Separator />
+                      <MenuItem Header="Bật máy từ xa (Wake-on-LAN)" IsEnabled="{Binding CanPowerControl}" Command="{Binding PowerActionCommand}" CommandParameter="WakeOnLan" />
+                      <MenuItem Header="Khởi động lại máy đã chọn" IsEnabled="{Binding CanPowerControl}" Command="{Binding PowerActionCommand}" CommandParameter="Restart" />
+                      <MenuItem Header="Tắt máy đã chọn" IsEnabled="{Binding CanPowerControl}" Command="{Binding PowerActionCommand}" CommandParameter="Shutdown" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                </Button>
+              </WrapPanel>
+            </DockPanel>
+          </Border>
+
+          <!-- ==================== 16:9 STUDENT MACHINE CARDS (REAL LIVE SCREENS) ==================== -->
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Machines}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Width="{Binding DataContext.ThumbnailCardWidth, RelativeSource={RelativeSource AncestorType=Window}}"
+                          Margin="0,0,16,16" Padding="12" CornerRadius="10"
+                          Background="{Binding IsSelected, Converter={StaticResource SelectedBg}}"
+                          BorderBrush="{Binding IsSelected, Converter={StaticResource SelectedBorder}}"
+                          BorderThickness="1.5"
+                          Effect="{StaticResource CardShadow}"
+                          MouseLeftButtonUp="OnMachineCardClick">
+                    <Border.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="Xem chi tiết phần cứng &amp; IP"
+                                  Command="{Binding DataContext.InspectMachineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" />
+                        <Separator />
+                        <MenuItem Header="Khóa máy"
+                                  Command="{Binding DataContext.LockSingleMachineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Làm đen màn hình"
+                                  Command="{Binding DataContext.BlankSingleMachineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Mở khóa máy"
+                                  Command="{Binding DataContext.UnlockSingleMachineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" />
+                        <Separator />
+                        <MenuItem Header="Chụp ảnh màn hình"
+                                  Command="{Binding DataContext.ScreenshotSingleMachineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Bật máy (Wake-on-LAN)"
+                                  Command="{Binding DataContext.WakeSingleMachineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" />
+                      </ContextMenu>
+                    </Border.ContextMenu>
+
+                    <StackPanel>
+                      <!-- Card Top Row: Large Machine Name + Status Dot + Selection CheckBox -->
+                      <DockPanel Margin="0,0,0,10">
+                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Ellipse Width="10" Height="10" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding MachineName}" FontSize="{StaticResource FontSizeMachineName}" FontWeight="SemiBold"
+                                     Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+                      </DockPanel>
+
+                      <!-- 16:9 Live Screen Viewport (Renders REAL Student Screen Frames, zero fake data!) -->
+                      <Border Height="{Binding DataContext.ThumbnailImageHeight, RelativeSource={RelativeSource AncestorType=Window}}"
+                              CornerRadius="8" Background="{DynamicResource ScreenSurfaceBrush}"
+                              BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" ClipToBounds="True">
+                        <Grid>
+                          <Image Source="{Binding LatestThumbnailBytes, Converter={StaticResource BytesToImage}}"
+                                 Stretch="UniformToFill"
+                                 Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NotNullToVis}}" />
+                          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                      Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NullToVis}}">
+                            <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7F4;" FontSize="24"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding StatusDisplay}" FontSize="{StaticResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,0" HorizontalAlignment="Center" />
                           </StackPanel>
-                        </Border>
-                        <TextBlock Text="{Binding LoggedInUser}" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}">
-                          <Run Text="{Binding IpAddress}" /><Run Text=" • " /><Run Text="{Binding CpuUsagePercent}" /><Run Text="%" />
-                        </TextBlock>
+
+                          <!-- Compact Status Badge Overlay -->
+                          <Border VerticalAlignment="Top" HorizontalAlignment="Right" Margin="8"
+                                  Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6" Padding="8,3" Opacity="0.94">
+                            <TextBlock Text="{Binding StatusDisplay}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}" />
+                          </Border>
+                        </Grid>
+                      </Border>
+
+                      <!-- Card Footer: Student Name & Active App only (CPU/RAM/Disk/IP shown in Inspector!) -->
+                      <DockPanel Margin="0,10,0,0">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ActiveApp}" FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" MaxWidth="115" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding LoggedInUser}" FontSize="14" FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+
+        <!-- ==================== COLLAPSIBLE RIGHT INSPECTOR PANEL (340px) ==================== -->
+        <Border Grid.Column="1" Width="340" Margin="16,0,0,0"
+                Style="{StaticResource CardBorderStyle}" Padding="16"
+                Visibility="{Binding IsInspectorOpen, Converter={StaticResource BoolToVis}}">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+              <Button DockPanel.Dock="Right" Command="{Binding ToggleInspectorCommand}" Width="32" Height="32"
+                      Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Thu gọn Inspector">
+                <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE711;" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+              </Button>
+              <TextBlock Text="Bảng chi tiết &amp; Chính sách" FontSize="{StaticResource FontSizeSectionTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <TabControl Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}">
+              <!-- 1. Device Telemetry Details (CPU, RAM, Disk C/D, IP, OS, Deep Freeze) -->
+              <TabItem Header="Thiết bị">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,12">
+                  <StackPanel>
+                    <TextBlock Text="{Binding SelectedMachine.MachineName, FallbackValue='Chọn một máy học sinh'}"
+                               FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding SelectedMachine.StatusDisplay}" FontSize="{StaticResource FontSizeCaption}"
+                               Foreground="{DynamicResource PrimaryBrush}" FontWeight="SemiBold" Margin="0,0,0,12" />
+
+                    <Border Background="{DynamicResource ScreenSurfaceBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                      <StackPanel>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Học sinh: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.LoggedInUser}" FontWeight="SemiBold" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Địa chỉ IP: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.IpAddress}" FontWeight="SemiBold" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Hệ điều hành: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.OperatingSystem}" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="CPU: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.CpuUsagePercent}" /><Run Text="%" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="RAM: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.RamSummary}" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Ổ C: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.DriveCSummary}" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Ổ D: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.DriveDSummary}" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Ứng dụng: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.ActiveApp}" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Website: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.ActiveWebsite}" /></TextBlock>
+                        <TextBlock FontSize="14" Margin="0,2"><Run Text="Deep Freeze: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding SelectedMachine.DeepFreezeLabel}" /></TextBlock>
                       </StackPanel>
                     </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+
+              <!-- 2. Lab Modes & Drive C/D Blocker -->
+              <TabItem Header="Chế độ &amp; C/D">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,12">
+                  <StackPanel>
+                    <TextBlock Text="Chế độ phòng máy" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding LabModes}" Margin="0,0,0,16">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Content="{Binding Name}" Style="{StaticResource SecondaryButtonStyle}" Height="38"
+                                  Command="{Binding DataContext.ApplyLabModeProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" Margin="0,0,0,6" HorizontalContentAlignment="Left" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Chặn cài đặt ổ C &amp; ổ D" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ComboBox SelectedItem="{Binding DriveBlockMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,8">
+                      <enums:DriveInstallRestrictionMode>AllowAll</enums:DriveInstallRestrictionMode>
+                      <enums:DriveInstallRestrictionMode>BlockDriveC</enums:DriveInstallRestrictionMode>
+                      <enums:DriveInstallRestrictionMode>BlockDriveD</enums:DriveInstallRestrictionMode>
+                      <enums:DriveInstallRestrictionMode>BlockBothCAndD</enums:DriveInstallRestrictionMode>
+                    </ComboBox>
+                    <ComboBox SelectedItem="{Binding DriveEnforcementMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,8">
+                      <enums:PolicyEnforcementMode>AuditOnly</enums:PolicyEnforcementMode>
+                      <enums:PolicyEnforcementMode>Enforce</enums:PolicyEnforcementMode>
+                    </ComboBox>
+                    <TextBox Text="{Binding InstallExceptionsText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="64" Margin="0,0,0,10" />
+                    <StackPanel Orientation="Horizontal">
+                      <Button Content="Áp dụng C/D" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplyInstallRestrictionCommand}" Margin="0,0,8,0" />
+                      <Button Content="Khôi phục" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RollbackInstallRestrictionCommand}" />
+                    </StackPanel>
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+
+              <!-- 3. Internet & Applications -->
+              <TabItem Header="Mạng &amp; App">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,12">
+                  <StackPanel>
+                    <TextBlock Text="Chính sách Internet (Giữ LAN)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ComboBox SelectedItem="{Binding InternetMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,8">
+                      <enums:InternetPolicyMode>AllowAll</enums:InternetPolicyMode>
+                      <enums:InternetPolicyMode>BlockAll</enums:InternetPolicyMode>
+                      <enums:InternetPolicyMode>AllowListOnly</enums:InternetPolicyMode>
+                      <enums:InternetPolicyMode>BlockList</enums:InternetPolicyMode>
+                    </ComboBox>
+                    <TextBox Text="{Binding WebsiteListText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="64" Margin="0,0,0,8" />
+                    <Button Content="Áp dụng Internet" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplyInternetPolicyCommand}" Margin="0,0,0,16" />
+
+                    <TextBlock Text="Quản lý Ứng dụng" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <ComboBox SelectedItem="{Binding AppPolicyMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,8">
+                      <enums:ApplicationPolicyMode>AllowAll</enums:ApplicationPolicyMode>
+                      <enums:ApplicationPolicyMode>BlockList</enums:ApplicationPolicyMode>
+                      <enums:ApplicationPolicyMode>AllowListOnly</enums:ApplicationPolicyMode>
+                    </ComboBox>
+                    <CheckBox Content="Chặn phần mềm portable" IsChecked="{Binding BlockPortableApps}" Margin="0,0,0,8" />
+                    <TextBox Text="{Binding AppListText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="60" Margin="0,0,0,8" />
+                    <Button Content="Áp dụng ứng dụng" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplyApplicationPolicyCommand}" />
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+
+              <!-- 4. Wallpaper, Browser, Devices & Notifications -->
+              <TabItem Header="Cấu hình">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,12">
+                  <StackPanel>
+                    <TextBlock Text="Hình nền hàng loạt" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBox Text="{Binding SelectedWallpaperPath}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,6" />
+                    <CheckBox Content="Khóa thay đổi hình nền" IsChecked="{Binding LockWallpaperChanges}" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                      <Button Content="Đặt hình nền" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplyWallpaperCommand}" Margin="0,0,8,0" />
+                      <Button Content="Khôi phục" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RestoreWallpaperCommand}" />
+                    </StackPanel>
+
+                    <TextBlock Text="Trình duyệt Chrome &amp; Edge" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBox Text="{Binding BrowserHomepageUrl}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,6" />
+                    <CheckBox Content="Khóa cấu hình trình duyệt" IsChecked="{Binding LockBrowserSettings}" Margin="0,0,0,8" />
+                    <Button Content="Áp dụng trình duyệt" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplyBrowserPolicyCommand}" Margin="0,0,0,16" />
+
+                    <TextBlock Text="Thiết bị (Giữ phím/chuột USB)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <CheckBox Content="Chặn USB lưu trữ" IsChecked="{Binding BlockUsbStorage}" Margin="0,2" />
+                    <CheckBox Content="Chặn máy in" IsChecked="{Binding BlockPrinters}" Margin="0,2" />
+                    <CheckBox Content="Chặn webcam" IsChecked="{Binding BlockWebcam}" Margin="0,2" />
+                    <Button Content="Áp dụng thiết bị" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplyDeviceControlCommand}" Margin="0,8,0,16" />
+
+                    <TextBlock Text="Gửi thông báo" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBox Text="{Binding AnnouncementText}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,8" />
+                    <Button Content="Gửi thông báo" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendAnnouncementCommand}" />
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+            </TabControl>
           </DockPanel>
-        </Border>
-
-        <!-- Compact Right Inspector -->
-        <Border Grid.Column="2" Background="{DynamicResource CardBackgroundBrush}"
-                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8">
-          <TabControl Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}">
-            <TabItem Header="Chế độ">
-              <StackPanel Margin="4">
-                <ItemsControl ItemsSource="{Binding LabModes}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Button Content="{Binding Name}"
-                              Command="{Binding DataContext.ApplyLabModeProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                              CommandParameter="{Binding}"
-                              Margin="0,2" Padding="8,5" HorizontalContentAlignment="Left"
-                              Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <Separator Margin="0,8" Background="{DynamicResource SurfaceBorderBrush}" />
-                <TextBlock Text="Chặn cài đặt C / D" FontWeight="Bold" Margin="0,0,0,4" />
-                <ComboBox SelectedItem="{Binding DriveBlockMode}" Margin="0,0,0,4">
-                  <enums:DriveInstallRestrictionMode>AllowAll</enums:DriveInstallRestrictionMode>
-                  <enums:DriveInstallRestrictionMode>BlockDriveC</enums:DriveInstallRestrictionMode>
-                  <enums:DriveInstallRestrictionMode>BlockDriveD</enums:DriveInstallRestrictionMode>
-                  <enums:DriveInstallRestrictionMode>BlockBothCAndD</enums:DriveInstallRestrictionMode>
-                </ComboBox>
-                <ComboBox SelectedItem="{Binding DriveEnforcementMode}" Margin="0,0,0,6">
-                  <enums:PolicyEnforcementMode>AuditOnly</enums:PolicyEnforcementMode>
-                  <enums:PolicyEnforcementMode>Enforce</enums:PolicyEnforcementMode>
-                </ComboBox>
-                <StackPanel Orientation="Horizontal">
-                  <Button Content="Áp dụng" Command="{Binding ApplyInstallRestrictionCommand}" Padding="10,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" Margin="0,0,6,0" />
-                  <Button Content="Rollback" Command="{Binding RollbackInstallRestrictionCommand}" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-                </StackPanel>
-              </StackPanel>
-            </TabItem>
-
-            <TabItem Header="Mạng / App">
-              <StackPanel Margin="4">
-                <TextBlock Text="Internet" FontWeight="Bold" Margin="0,0,0,4" />
-                <ComboBox SelectedItem="{Binding InternetMode}" Margin="0,0,0,4">
-                  <enums:InternetPolicyMode>AllowAll</enums:InternetPolicyMode>
-                  <enums:InternetPolicyMode>BlockAll</enums:InternetPolicyMode>
-                  <enums:InternetPolicyMode>AllowListOnly</enums:InternetPolicyMode>
-                  <enums:InternetPolicyMode>BlockList</enums:InternetPolicyMode>
-                </ComboBox>
-                <TextBox Text="{Binding WebsiteListText}" AcceptsReturn="True" Height="54" Margin="0,0,0,6" />
-                <Button Content="Áp dụng Internet" Command="{Binding ApplyInternetPolicyCommand}" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" Margin="0,0,0,8" />
-
-                <TextBlock Text="Ứng dụng" FontWeight="Bold" Margin="0,0,0,4" />
-                <ComboBox SelectedItem="{Binding AppPolicyMode}" Margin="0,0,0,4">
-                  <enums:ApplicationPolicyMode>AllowAll</enums:ApplicationPolicyMode>
-                  <enums:ApplicationPolicyMode>BlockList</enums:ApplicationPolicyMode>
-                  <enums:ApplicationPolicyMode>AllowListOnly</enums:ApplicationPolicyMode>
-                </ComboBox>
-                <CheckBox Content="Chặn portable" IsChecked="{Binding BlockPortableApps}" Margin="0,2,0,4" />
-                <TextBox Text="{Binding AppListText}" AcceptsReturn="True" Height="50" Margin="0,0,0,6" />
-                <Button Content="Áp dụng ứng dụng" Command="{Binding ApplyApplicationPolicyCommand}" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" />
-              </StackPanel>
-            </TabItem>
-
-            <TabItem Header="Cấu hình">
-              <StackPanel Margin="4">
-                <TextBlock Text="Hình nền" FontWeight="Bold" Margin="0,0,0,3" />
-                <TextBox Text="{Binding SelectedWallpaperPath}" Margin="0,0,0,4" />
-                <CheckBox Content="Khóa đổi hình nền" IsChecked="{Binding LockWallpaperChanges}" Margin="0,0,0,4" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                  <Button Content="Đặt nền" Command="{Binding ApplyWallpaperCommand}" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" Margin="0,0,6,0" />
-                  <Button Content="Khôi phục" Command="{Binding RestoreWallpaperCommand}" Padding="8,4" Background="Transparent" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" />
-                </StackPanel>
-
-                <TextBlock Text="Trình duyệt" FontWeight="Bold" Margin="0,0,0,3" />
-                <TextBox Text="{Binding BrowserHomepageUrl}" Margin="0,0,0,4" />
-                <CheckBox Content="Khóa cấu hình" IsChecked="{Binding LockBrowserSettings}" Margin="0,0,0,4" />
-                <Button Content="Áp dụng trình duyệt" Command="{Binding ApplyBrowserPolicyCommand}" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" Margin="0,0,0,8" />
-
-                <TextBlock Text="Thiết bị" FontWeight="Bold" Margin="0,0,0,3" />
-                <CheckBox Content="Chặn USB lưu trữ" IsChecked="{Binding BlockUsbStorage}" />
-                <CheckBox Content="Chặn máy in" IsChecked="{Binding BlockPrinters}" />
-                <CheckBox Content="Chặn webcam" IsChecked="{Binding BlockWebcam}" />
-                <Button Content="Áp dụng thiết bị" Command="{Binding ApplyDeviceControlCommand}" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" Margin="0,4,0,0" />
-              </StackPanel>
-            </TabItem>
-
-            <TabItem Header="Quản trị">
-              <StackPanel Margin="4">
-                <TextBlock Text="Thông báo" FontWeight="Bold" Margin="0,0,0,3" />
-                <TextBox Text="{Binding AnnouncementText}" Margin="0,0,0,4" />
-                <Button Content="Gửi" Command="{Binding SendAnnouncementCommand}" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" Margin="0,0,0,8" />
-
-                <TextBlock Text="Phục hồi khẩn cấp" FontWeight="Bold" Margin="0,0,0,3" />
-                <TextBox Text="{Binding RecoveryDeviceId}" Margin="0,0,0,3" />
-                <TextBox Text="{Binding RecoveryChallengeNonce}" Margin="0,0,0,4" />
-                <Button Content="Sinh mã" Command="{Binding GenerateEmergencyRecoveryCodeCommand}" Padding="8,4" Background="{DynamicResource BrandAccentBrush}" Foreground="White" BorderThickness="0" Margin="0,0,0,4" />
-                <TextBox Text="{Binding GeneratedRecoveryCode}" IsReadOnly="True" FontWeight="Bold" />
-              </StackPanel>
-            </TabItem>
-          </TabControl>
         </Border>
       </Grid>
     </DockPanel>

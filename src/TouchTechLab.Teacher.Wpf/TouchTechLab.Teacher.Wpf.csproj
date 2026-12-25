@@ -5,10 +5,8 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>TouchTechLab.Teacher</AssemblyName>
     <RootNamespace>TouchTechLab.Teacher.Wpf</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
-  <ItemGroup>
-    <Resource Include="Themes\GeorgiaAcademic.CompositeFont" />
-  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\TouchTechLab.Core\TouchTechLab.Core.csproj" />
     <ProjectReference Include="..\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
