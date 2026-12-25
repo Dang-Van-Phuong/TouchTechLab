@@ -52,6 +52,8 @@ public interface IPlatformPolicyExecutor
     PolicyApplyOutcome CloseApplication(string processName);
     PolicyApplyOutcome SetAudioVolume(int volumePercent, bool mute);
     PolicyApplyOutcome InstallApprovedPackage(ApprovedSoftwarePackage package, string localInstallerPath, string operation);
+    PolicyApplyOutcome ApplyDriveFreezePolicy(DriveFreezePolicy policy, DeepFreezeState currentDeepFreezeState);
+    PolicyApplyOutcome ApplyTamperProtectionPolicy(TamperProtectionPolicy policy);
 }
 
 public sealed record PolicyApplyOutcome(

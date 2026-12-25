@@ -50,3 +50,19 @@ Kết quả đầu ra tại `dist\installers\`:
   1. Trên màn hình khóa của máy học sinh, quản trị viên nhấn **Phục hồi khẩn cấp (Quản trị viên)** để lấy chuỗi `Challenge` (8 ký tự).
   2. Dùng màn hình **Quản trị → Phục hồi khẩn cấp** trên Teacher Console (hoặc công cụ offline của Super Admin với khóa phòng máy) để sinh mã `RecoveryCode`.
   3. Nhập mã trên máy học sinh để mở khóa ngay lập tức.
+
+## 6. Triển khai Đóng băng ổ đĩa C / D (Drive Freeze)
+
+- **Chế độ khuyến nghị — Windows Unified Write Filter (UWF):**
+  - Chỉ khả dụng trên **Windows 10/11 Enterprise, Education hoặc IoT** (cần bật Windows Feature *Unified Write Filter* trước qua `Enable-WindowsOptionalFeature -Online -FeatureName Client-UnifiedWriteFilter`).
+  - Sau khi giáo viên nhấn **Đóng băng** hoặc **Xả băng**, cần **khởi động lại máy học sinh** để UWF có hiệu lực.
+  - TouchTech Lab luôn tự động thêm `C:\ProgramData\TouchTechLab\Agent` vào danh sách loại trừ UWF (để trạng thái khóa, chứng chỉ và chính sách không bị mất khi khởi động lại) và hỗ trợ thêm thư mục lưu bài tập (mặc định `D:\BaiTap`).
+- **Chế độ thay thế cho Windows Pro / ổ D — Baseline Restore:**
+  - Đồng bộ lại thư mục gốc ổ D (và `C:\Users\Public`) từ bản sao chuẩn (`C:\ProgramData\TouchTechLab\Baselines`) thông qua `robocopy /MIR`, giữ nguyên thư mục loại trừ. Không thay thế được kernel write-filter cho toàn bộ hệ điều hành trên ổ C.
+- **Tương thích Deep Freeze:** Nếu máy đã cài Deep Freeze ở trạng thái `Frozen`, TouchTech Lab sẽ **từ chối bật Đóng băng nội bộ** và không bao giờ tự ý vô hiệu hóa Deep Freeze.
+
+## 7. Triển khai Chống tắt bằng Task Manager (Tamper Protection)
+
+- Để tính năng chống tắt qua Task Manager và chống dừng Service hoạt động hiệu quả tuyệt đối, **tài khoản Windows của học sinh phải là tài khoản chuẩn (Standard User — không thuộc nhóm Administrators)**. Nếu học sinh dùng quyền Administrator cục bộ, Windows vẫn cho phép tài khoản đó can thiệp tiến trình hệ thống.
+- Mật khẩu quản trị viên dùng để thoát ứng dụng được băm PBKDF2-SHA512 trên máy chủ Teacher trước khi gửi xuống máy học sinh và có thể xác thực hoàn toàn **ngoại tuyến** (kể cả khi mất mạng LAN).
+

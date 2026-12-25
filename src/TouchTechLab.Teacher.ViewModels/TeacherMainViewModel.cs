@@ -152,6 +152,18 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _generatedRecoveryCode = string.Empty;
     [ObservableProperty] private string _multiControlRequiredApp = string.Empty;
 
+    // Drive Freeze (Đóng băng ổ C / D)
+    [ObservableProperty] private DriveFreezeMode _driveFreezeMode = DriveFreezeMode.FreezeC;
+    [ObservableProperty] private DriveFreezeBackend _driveFreezeBackend = DriveFreezeBackend.UnifiedWriteFilter;
+    [ObservableProperty] private string _driveFreezeExclusionsText = "C:\\ProgramData\\TouchTechLab\\Agent\nD:\\BaiTap";
+    [ObservableProperty] private int _driveFreezeOverlayMb = 2048;
+
+    // Tamper Protection (Chống tắt ứng dụng / Task Manager)
+    [ObservableProperty] private bool _tamperProtectionEnabled = true;
+    [ObservableProperty] private bool _tamperBlockTaskManager = true;
+    [ObservableProperty] private bool _tamperProtectServiceStop = true;
+    [ObservableProperty] private bool _tamperAutoRelaunchTray = true;
+
     public double SidebarWidth => IsSidebarCollapsed ? 68 : 232;
     public double ThumbnailImageHeight => Math.Round((ThumbnailCardWidth - 24) * 9.0 / 16.0);
     public string ConnectionSummary => _server.IsRunning
@@ -166,6 +178,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     public bool CanMultiControl => RbacPolicy.HasPermission(CurrentSession, Permission.MultiControl);
     public bool CanBroadcast => RbacPolicy.HasPermission(CurrentSession, Permission.Broadcast);
     public bool CanPowerControl => RbacPolicy.HasPermission(CurrentSession, Permission.PowerControl);
+    public bool CanManageDriveFreeze => RbacPolicy.HasPermission(CurrentSession, Permission.ManageDriveFreeze);
+    public bool CanManageTamperProtection => RbacPolicy.HasPermission(CurrentSession, Permission.ManageTamperProtection);
     public bool HasSelectedMachines => SelectedCount > 0 || TotalMachinesCount > 0;
     public bool CanExecuteLockAction => CanLockUnlock && (SelectedCount > 0 || OnlineCount > 0 || LockedCount > 0);
     public bool CanExecuteEmergencyStop => CanMultiControl && MultiControlState is MultiControlSessionState.Running or MultiControlSessionState.Paused;
@@ -205,6 +219,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanMultiControl));
         OnPropertyChanged(nameof(CanBroadcast));
         OnPropertyChanged(nameof(CanPowerControl));
+        OnPropertyChanged(nameof(CanManageDriveFreeze));
+        OnPropertyChanged(nameof(CanManageTamperProtection));
         OnPropertyChanged(nameof(CanExecuteLockAction));
         OnPropertyChanged(nameof(CanExecuteEmergencyStop));
         OnPropertyChanged(nameof(CanExecutePowerAction));
@@ -823,6 +839,75 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         catch (Exception ex)
         {
             StatusBanner = $"Lỗi sinh mã phục hồi: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApplyDriveFreezeAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        try
+        {
+            var exclusions = DriveFreezeExclusionsText
+                .Split(new[] { '\r', '\n', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+            var policy = new DriveFreezePolicy
+            {
+                Mode = DriveFreezeMode,
+                Backend = DriveFreezeBackend,
+                ExclusionPaths = exclusions,
+                OverlayMaxSizeMb = DriveFreezeOverlayMb,
+                ThawForMaintenance = false
+            };
+            var res = await _server.ApplyDriveFreezePolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), policy);
+            ApplyResults($"Đóng băng ổ đĩa ({DriveFreezeMode})", res);
+        }
+        catch (Exception ex)
+        {
+            StatusBanner = $"Lỗi đóng băng ổ đĩa: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ThawDriveFreezeAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        try
+        {
+            var policy = new DriveFreezePolicy
+            {
+                Mode = DriveFreezeMode.None,
+                Backend = DriveFreezeBackend,
+                ThawForMaintenance = true
+            };
+            var res = await _server.ApplyDriveFreezePolicyAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), policy);
+            ApplyResults("Xả băng ổ đĩa", res);
+        }
+        catch (Exception ex)
+        {
+            StatusBanner = $"Lỗi xả băng ổ đĩa: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApplyTamperProtectionAsync(string? adminExitPassword)
+    {
+        if (!EnsureLoggedIn()) return;
+        try
+        {
+            var res = await _server.ApplyTamperProtectionPolicyAsync(
+                CurrentSession!,
+                GetTargetDeviceIdsOrAllOnline(),
+                TamperProtectionEnabled,
+                TamperBlockTaskManager,
+                TamperProtectServiceStop,
+                TamperAutoRelaunchTray,
+                adminExitPassword);
+            ApplyResults(TamperProtectionEnabled ? "Bật chống tắt (Task Manager)" : "Tắt chế độ chống tắt", res);
+        }
+        catch (Exception ex)
+        {
+            StatusBanner = $"Lỗi cấu hình chống tắt ứng dụng: {ex.Message}";
         }
     }
 

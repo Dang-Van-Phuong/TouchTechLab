@@ -14,6 +14,7 @@ public sealed class StudentAgentWorker : BackgroundService
     private readonly ILogger<StudentAgentWorker> _logger;
     private readonly StudentSessionIpcServer _ipcServer = new();
     private StudentAgent? _agent;
+    private volatile bool _allowTrayExit;
 
     public StudentAgentWorker(ILogger<StudentAgentWorker> logger)
     {
@@ -46,6 +47,12 @@ public sealed class StudentAgentWorker : BackgroundService
             _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = connected, Server = options.ServerHost });
         };
         _agent.LockStateChanged += lockState => _ = _ipcServer.SendToTrayAsync("LockState", lockState);
+        _agent.DriveFreezeChanged += df => _ = _ipcServer.SendToTrayAsync("DriveFreezeState", df);
+        _agent.TamperProtectionChanged += tp =>
+        {
+            if (tp.Enabled) _allowTrayExit = false;
+            _ = _ipcServer.SendToTrayAsync("TamperProtectionState", new { tp.Enabled, tp.BlockTaskManager, tp.ProtectServiceStop });
+        };
         _agent.NotificationReceived += note => _ = _ipcServer.SendToTrayAsync("Notification", note);
         _agent.BroadcastStarted += b => _ = _ipcServer.SendToTrayAsync("BroadcastStart", b);
         _agent.BroadcastFrameReceived += f => _ = _ipcServer.SendToTrayAsync("BroadcastFrame", f);
@@ -61,7 +68,34 @@ public sealed class StudentAgentWorker : BackgroundService
             options.DeviceId, options.ServerHost, options.ServerPort);
 
         await _agent.StartAsync(stoppingToken).ConfigureAwait(false);
+        _ = Task.Run(() => RunTrayWatchdogLoopAsync(stoppingToken), stoppingToken);
         await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(false);
+    }
+
+    private async Task RunTrayWatchdogLoopAsync(CancellationToken ct)
+    {
+        string trayExe = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Tray", "TouchTechLab.Student.Tray.exe"));
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(3000, ct).ConfigureAwait(false);
+                var tp = _agent?.ActivePolicy.TamperProtection;
+                if (tp is { Enabled: true, AutoRelaunchTray: true } && !_allowTrayExit)
+                {
+                    if (!SessionTrayLauncher.IsProcessRunning("TouchTechLab.Student.Tray") && File.Exists(trayExe))
+                    {
+                        _logger.LogWarning("Phát hiện Student Tray bị tắt khi Tamper Protection đang bật — tự động khởi chạy lại.");
+                        SessionTrayLauncher.TryLaunchInActiveConsoleSession(trayExe);
+                    }
+                }
+            }
+            catch (OperationCanceledException) { break; }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Tray watchdog iteration warning.");
+            }
+        }
     }
 
     private void HandleTrayMessage(SessionIpcMessage msg)
@@ -72,6 +106,26 @@ public sealed class StudentAgentWorker : BackgroundService
             using var doc = JsonDocument.Parse(msg.PayloadJson);
             switch (msg.Type)
             {
+                case "RequestInitialState":
+                    var tp = _agent.ActivePolicy.TamperProtection;
+                    _ = _ipcServer.SendToTrayAsync("TamperProtectionState", new { tp.Enabled, tp.BlockTaskManager, tp.ProtectServiceStop });
+                    _ = _ipcServer.SendToTrayAsync("DriveFreezeState", _agent.ActivePolicy.DriveFreeze);
+                    _ = _ipcServer.SendToTrayAsync("LockState", _agent.ActivePolicy.LockState);
+                    break;
+                case "AdminExitAttempt":
+                    string pwd = doc.RootElement.GetProperty("Password").GetString() ?? string.Empty;
+                    bool exitAllowed = _agent.TryVerifyAdminExitPassword(pwd);
+                    if (exitAllowed)
+                    {
+                        _allowTrayExit = true;
+                        _logger.LogInformation("Quản trị viên đã xác thực mật khẩu thoát ứng dụng Student Tray.");
+                    }
+                    else
+                    {
+                        _logger.LogWarning("Xác thực mật khẩu thoát ứng dụng Student Tray thất bại.");
+                    }
+                    _ = _ipcServer.SendToTrayAsync("AdminExitResult", new { Succeeded = exitAllowed });
+                    break;
                 case "EmergencyUnlockAttempt":
                     string nonce = doc.RootElement.GetProperty("Nonce").GetString() ?? string.Empty;
                     string code = doc.RootElement.GetProperty("Code").GetString() ?? string.Empty;

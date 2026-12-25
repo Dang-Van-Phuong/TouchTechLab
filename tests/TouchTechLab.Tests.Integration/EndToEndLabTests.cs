@@ -382,4 +382,86 @@ public sealed class EndToEndLabTests
             try { Directory.Delete(tempDir, true); } catch { }
         }
     }
+
+    [Fact]
+    public async Task DriveFreeze_And_TamperProtection_PersistAcrossRestart_AndVerifyAdminExitPassword()
+    {
+        var (tempDir, db, server, admin) = await CreateRunningServerAsync();
+        try
+        {
+            string agentDataDir = Path.Combine(tempDir, "agent_freeze");
+            var exec = new InMemoryPolicyExecutor();
+
+            await using (var agent = new StudentAgent(new AgentOptions
+            {
+                DeviceId = "DEV-FRZ-01",
+                MachineName = "MAY-FRZ-01",
+                ServerHost = "127.0.0.1",
+                ServerPort = server.BoundPort,
+                DataDirectory = agentDataDir,
+                EnableScreenStreaming = false
+            }, policyExecutor: exec))
+            {
+                await agent.StartAsync();
+                await WaitUntilAsync(() => agent.IsConnected && server.ConnectedCount == 1);
+
+                // 1. Apply Drive Freeze C: & D:
+                var freezeRes = await server.ApplyDriveFreezePolicyAsync(admin, new[] { "DEV-FRZ-01" }, new DriveFreezePolicy
+                {
+                    Mode = DriveFreezeMode.FreezeBothCAndD,
+                    Backend = DriveFreezeBackend.UnifiedWriteFilter,
+                    ExclusionPaths = new List<string> { @"D:\BaiTap" }
+                });
+                Assert.True(freezeRes[0].Succeeded);
+                Assert.Equal(DriveFreezeMode.FreezeBothCAndD, exec.CurrentDriveFreezePolicy.Mode);
+                Assert.Contains(DriveFreezePolicy.RequiredAgentExclusionPath, exec.CurrentDriveFreezePolicy.ExclusionPaths);
+
+                // 2. Verify Deep Freeze coexistence: refuses to freeze if Deep Freeze is already Frozen
+                var dfConflict = exec.ApplyDriveFreezePolicy(new DriveFreezePolicy { Mode = DriveFreezeMode.FreezeC }, DeepFreezeState.Frozen);
+                Assert.False(dfConflict.Succeeded);
+
+                // 3. Apply Tamper Protection with Admin Exit Password (hashed PBKDF2, never plaintext)
+                var tpRes = await server.ApplyTamperProtectionPolicyAsync(
+                    admin,
+                    new[] { "DEV-FRZ-01" },
+                    enabled: true,
+                    blockTaskManager: true,
+                    protectServiceStop: true,
+                    autoRelaunchTray: true,
+                    adminExitPlaintextPassword: "LabAdmin#Exit2026!");
+                Assert.True(tpRes[0].Succeeded);
+                Assert.True(exec.CurrentTamperProtectionPolicy.Enabled);
+                Assert.True(exec.CurrentTamperProtectionPolicy.BlockTaskManager);
+                Assert.DoesNotContain("LabAdmin#Exit2026!", exec.CurrentTamperProtectionPolicy.AdminExitPasswordHash ?? string.Empty);
+
+                // Wrong password fails; correct password succeeds
+                Assert.False(agent.TryVerifyAdminExitPassword("WrongPassword"));
+                Assert.True(agent.TryVerifyAdminExitPassword("LabAdmin#Exit2026!"));
+            }
+
+            // 4. Simulate offline restart (no server connection needed): policies persist & exit password still verifies locally
+            var execAfterReboot = new InMemoryPolicyExecutor();
+            await using var offlineAgent = new StudentAgent(new AgentOptions
+            {
+                DeviceId = "DEV-FRZ-01",
+                MachineName = "MAY-FRZ-01",
+                ServerHost = "127.0.0.1",
+                ServerPort = 1, // unreachable
+                DataDirectory = agentDataDir,
+                EnableScreenStreaming = false
+            }, policyExecutor: execAfterReboot);
+
+            Assert.Equal(DriveFreezeMode.FreezeBothCAndD, offlineAgent.ActivePolicy.DriveFreeze.Mode);
+            Assert.True(offlineAgent.ActivePolicy.TamperProtection.Enabled);
+            Assert.True(execAfterReboot.CurrentTamperProtectionPolicy.Enabled);
+            Assert.False(offlineAgent.TryVerifyAdminExitPassword("123456"));
+            Assert.True(offlineAgent.TryVerifyAdminExitPassword("LabAdmin#Exit2026!"));
+        }
+        finally
+        {
+            await server.DisposeAsync();
+            db.Dispose();
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
 }

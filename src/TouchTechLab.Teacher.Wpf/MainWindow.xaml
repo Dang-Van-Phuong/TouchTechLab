@@ -335,6 +335,18 @@
                     <TextBlock Text="Chặn C/D" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="DriveFreeze" ToolTip="Đóng băng ổ đĩa C / D (quay lại ban đầu sau khi khởi động lại)">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEDA2;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Đóng băng" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="TamperProtection" ToolTip="Chống tắt bằng Task Manager (yêu cầu mật khẩu Admin để thoát)">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE83D;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                    <TextBlock Text="Chống tắt" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
                 <Button Style="{StaticResource RibbonButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Applications" ToolTip="Quản lý ứng dụng &amp; portable">
                   <StackPanel HorizontalAlignment="Center">
                     <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE74C;" FontSize="20" HorizontalAlignment="Center" Margin="0,0,0,4" />
@@ -615,12 +627,14 @@
               <TextBlock Text="Chi tiết &amp; Chính sách" FontSize="{StaticResource FontSizeSectionTitle}" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
 
-            <!-- 8 Contextual Inspector Pills -->
+            <!-- 10 Contextual Inspector Pills -->
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
               <Button Content="Thiết bị" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="DeviceInfo" />
               <Button Content="Chế độ" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="LabMode" />
               <Button Content="Ứng dụng" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Applications" />
               <Button Content="Chặn C/D" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="InstallBlocker" />
+              <Button Content="Đóng băng" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="DriveFreeze" />
+              <Button Content="Chống tắt" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="TamperProtection" />
               <Button Content="Internet" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Internet" />
               <Button Content="Hình nền" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Wallpaper" />
               <Button Content="Trình duyệt" Style="{StaticResource InspectorPillButtonStyle}" Command="{Binding OpenInspectorTabCommand}" CommandParameter="Browser" />
@@ -769,6 +783,49 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                </StackPanel>
+
+                <!-- 9. Drive Freeze (Đóng băng ổ C / D) -->
+                <StackPanel Visibility="{Binding ActiveInspectorTab, Converter={StaticResource EqualsToVis}, ConverterParameter=DriveFreeze}">
+                  <TextBlock Text="Đóng băng ổ đĩa C / D" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                  <TextBlock Text="Mọi thay đổi trên ổ đĩa đóng băng sẽ quay lại trạng thái ban đầu sau khi khởi động lại máy. Dữ liệu TouchTech Lab và thư mục loại trừ luôn được giữ lại."
+                             FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                  <TextBlock Text="Phạm vi đóng băng" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                  <ComboBox SelectedItem="{Binding DriveFreezeMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,8">
+                    <enums:DriveFreezeMode>None</enums:DriveFreezeMode>
+                    <enums:DriveFreezeMode>FreezeC</enums:DriveFreezeMode>
+                    <enums:DriveFreezeMode>FreezeD</enums:DriveFreezeMode>
+                    <enums:DriveFreezeMode>FreezeBothCAndD</enums:DriveFreezeMode>
+                  </ComboBox>
+                  <TextBlock Text="Công nghệ thực thi" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                  <ComboBox SelectedItem="{Binding DriveFreezeBackend}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,8">
+                    <enums:DriveFreezeBackend>UnifiedWriteFilter</enums:DriveFreezeBackend>
+                    <enums:DriveFreezeBackend>BaselineRestore</enums:DriveFreezeBackend>
+                  </ComboBox>
+                  <TextBlock Text="Thư mục loại trừ (không bị xóa khi khởi động lại)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                  <TextBox Text="{Binding DriveFreezeExclusionsText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="72" Margin="0,0,0,12" />
+                  <UniformGrid Columns="2">
+                    <Button Content="Đóng băng" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanManageDriveFreeze}"
+                            Margin="0,0,4,0" Click="OnConfirmedDriveFreezeClick" />
+                    <Button Content="Xả băng" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{Binding CanManageDriveFreeze}"
+                            Margin="4,0,0,0" Command="{Binding ThawDriveFreezeCommand}" />
+                  </UniformGrid>
+                </StackPanel>
+
+                <!-- 10. Tamper Protection (Chống tắt bằng Task Manager) -->
+                <StackPanel Visibility="{Binding ActiveInspectorTab, Converter={StaticResource EqualsToVis}, ConverterParameter=TamperProtection}">
+                  <TextBlock Text="Chống tắt ứng dụng (Task Manager)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                  <TextBlock Text="Bảo vệ TouchTech Lab Student khỏi bị tắt qua Task Manager hoặc đóng cửa sổ. Khi muốn thoát phải nhập mật khẩu Quản trị viên."
+                             FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                  <CheckBox Content="Bật chế độ chống tắt ứng dụng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectionEnabled}" Margin="0,0,0,4" />
+                  <CheckBox Content="Chặn mở Task Manager (tài khoản học sinh)" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperBlockTaskManager}" Margin="0,0,0,4" />
+                  <CheckBox Content="Khóa quyền dừng Windows Service" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectServiceStop}" Margin="0,0,0,4" />
+                  <CheckBox Content="Tự khởi chạy lại Student Tray nếu bị đóng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperAutoRelaunchTray}" Margin="0,0,0,10" />
+                  <TextBlock Text="Mật khẩu Quản trị viên để thoát" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                  <PasswordBox x:Name="TamperAdminPasswordBox" Height="38" Padding="10,6" Margin="0,0,0,12"
+                               BorderBrush="{DynamicResource SurfaceBorderBrush}" VerticalContentAlignment="Center" />
+                  <Button Content="Áp dụng chế độ bảo vệ" Style="{StaticResource PrimaryButtonStyle}"
+                          IsEnabled="{Binding CanManageTamperProtection}" Click="OnApplyTamperProtectionClick" />
                 </StackPanel>
               </StackPanel>
             </ScrollViewer>

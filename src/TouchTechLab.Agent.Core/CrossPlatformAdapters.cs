@@ -175,6 +175,8 @@ public sealed class InMemoryPolicyExecutor : IPlatformPolicyExecutor
     public WallpaperPolicy CurrentWallpaperPolicy { get; private set; } = new();
     public BrowserPolicy CurrentBrowserPolicy { get; private set; } = new();
     public DeviceControlPolicy CurrentDevicePolicy { get; private set; } = new();
+    public DriveFreezePolicy CurrentDriveFreezePolicy { get; private set; } = new();
+    public TamperProtectionPolicy CurrentTamperProtectionPolicy { get; private set; } = new();
     public int CurrentVolumePercent { get; private set; } = 70;
     public bool IsMuted { get; private set; }
     public bool SimulateInstallPolicyError { get; set; }
@@ -287,5 +289,31 @@ public sealed class InMemoryPolicyExecutor : IPlatformPolicyExecutor
     {
         ExecutedActions.Add($"Software:{operation}:{package.Name}:{package.Version}");
         return new PolicyApplyOutcome(true, $"Đã thực hiện {operation} gói phần mềm đã phê duyệt '{package.Name} {package.Version}'.");
+    }
+
+    public PolicyApplyOutcome ApplyDriveFreezePolicy(DriveFreezePolicy policy, DeepFreezeState currentDeepFreezeState)
+    {
+        if (currentDeepFreezeState == DeepFreezeState.Frozen && policy.Mode != DriveFreezeMode.None && !policy.ThawForMaintenance)
+        {
+            return new PolicyApplyOutcome(false,
+                "Máy đang bật Deep Freeze ở trạng thái Frozen. TouchTech Lab không tự ý vô hiệu hóa Deep Freeze để tránh xung đột hệ thống.");
+        }
+
+        var safeExclusions = TouchTechLab.Core.Policies.DriveFreezeCommandBuilder.GetEffectiveExclusions(policy).ToList();
+        CurrentDriveFreezePolicy = policy with { ExclusionPaths = safeExclusions, PendingRebootRequired = policy.Backend == DriveFreezeBackend.UnifiedWriteFilter };
+        ExecutedActions.Add($"DriveFreeze:{policy.Mode}:{policy.Backend}:Thaw={policy.ThawForMaintenance}");
+        string msg = policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance
+            ? "Đã chuyển sang trạng thái xả băng (Thawed). Khởi động lại máy để áp dụng."
+            : $"Đã cấu hình đóng băng ({policy.Mode}, công nghệ {policy.Backend}). Khởi động lại máy để kích hoạt.";
+        return new PolicyApplyOutcome(true, msg);
+    }
+
+    public PolicyApplyOutcome ApplyTamperProtectionPolicy(TamperProtectionPolicy policy)
+    {
+        CurrentTamperProtectionPolicy = policy;
+        ExecutedActions.Add($"TamperProtection:Enabled={policy.Enabled}:BlockTaskMgr={policy.BlockTaskManager}:ProtectService={policy.ProtectServiceStop}");
+        return new PolicyApplyOutcome(true, policy.Enabled
+            ? "Đã kích hoạt chế độ chống tắt ứng dụng (yêu cầu mật khẩu quản trị viên để thoát)."
+            : "Đã tắt chế độ chống tắt ứng dụng.");
     }
 }

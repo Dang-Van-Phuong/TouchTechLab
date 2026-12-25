@@ -2,6 +2,13 @@
 
 Định dạng theo chuẩn Keep a Changelog và Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
+## [1.1.0] - 2026-12-25
+
+### Added
+- **Đóng băng ổ đĩa C / D (Drive Freeze):** Tích hợp đóng băng ổ C, ổ D hoặc cả hai thông qua Windows Unified Write Filter (`uwfmgr.exe` trên Windows 10/11 Enterprise/Education/IoT) và chế độ dự phòng `BaselineRestore` (`robocopy /MIR`); tự động loại trừ `C:\ProgramData\TouchTechLab\Agent` và thư mục bài tập (mặc định `D:\BaiTap`); phát hiện và tránh xung đột với Deep Freeze đang bật; hỗ trợ xả băng bảo trì và nút thao tác nhanh trên thanh Ribbon + Inspector.
+- **Chống tắt ứng dụng bằng Task Manager & Mật khẩu thoát Admin (Tamper Protection):** Bảo vệ `TouchTechLabStudentService` bằng DACL (`sc sdset`) và SCM tự phục hồi, Watchdog tự khởi chạy lại `TouchTechLab.Student.Tray` nếu bị đóng, tùy chọn chặn mở Task Manager (`DisableTaskMgr`) cho tài khoản học sinh, chặn đóng cửa sổ/Alt+F4 nếu chưa nhập đúng **Mật khẩu Quản trị viên** (băm PBKDF2-SHA512, xác thực ngoại tuyến).
+- **Giao diện Modern Warm Minimalism & Thanh công cụ ngang Ribbon:** Thiết kế lại toàn bộ UI/UX với bảng màu trắng kem (`#F8F7F2`) và đỏ đất nung (`#9B3F26`), font Segoe UI Variable, thanh công cụ ngang 1 chạm, 3 chế độ xem (Lưới 16:9 / Bảng / Sơ đồ phòng), Inspector Panel 10 thẻ thu gọn được.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

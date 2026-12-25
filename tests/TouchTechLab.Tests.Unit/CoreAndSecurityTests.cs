@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using TouchTechLab.Core.Enums;
 using TouchTechLab.Core.Models;
+using TouchTechLab.Core.Policies;
 using TouchTechLab.Persistence;
 using TouchTechLab.Protocol;
 using TouchTechLab.Security;
@@ -236,6 +237,59 @@ public sealed class CoreAndSecurityTests
         for (int i = 0; i < 6; i++) Assert.Equal(0xFF, pkt[i]);
         Assert.Equal(0xAA, pkt[6]);
         Assert.Equal(0xFF, pkt[101]);
+    }
+
+    [Fact]
+    public void DriveFreezeCommandBuilder_UwfAlwaysExcludesAgentDataDir_AndNeverDisablesDefenderOrDeepFreeze()
+    {
+        var pol = new DriveFreezePolicy
+        {
+            Mode = DriveFreezeMode.FreezeBothCAndD,
+            Backend = DriveFreezeBackend.UnifiedWriteFilter,
+            ExclusionPaths = new List<string> { @"D:\BaiTap" }, // intentionally omit Agent path to verify invariant
+            OverlayMaxSizeMb = 4096
+        };
+
+        var cmds = DriveFreezeCommandBuilder.BuildUwfCommands(pol);
+        Assert.Contains("filter enable", cmds);
+        Assert.Contains("overlay set-size 4096", cmds);
+        Assert.Contains("volume protect C:", cmds);
+        Assert.Contains("volume protect D:", cmds);
+        Assert.Contains(cmds, c => c.Contains(DriveFreezePolicy.RequiredAgentExclusionPath, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(cmds, c => c.Contains(@"D:\BaiTap", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(cmds, c => c.Contains("DFServ", StringComparison.OrdinalIgnoreCase) || c.Contains("Defender", StringComparison.OrdinalIgnoreCase));
+
+        var thawCmds = DriveFreezeCommandBuilder.BuildUwfCommands(pol with { ThawForMaintenance = true });
+        Assert.Contains("filter disable", thawCmds);
+        Assert.Contains("volume unprotect C:", thawCmds);
+        Assert.Contains("volume unprotect D:", thawCmds);
+    }
+
+    [Fact]
+    public void TamperProtectionCommandBuilder_HardensServiceDacl_AndRestoresWhenDisabled()
+    {
+        var enabled = new TamperProtectionPolicy { Enabled = true, ProtectServiceStop = true };
+        var cmds = TamperProtectionCommandBuilder.BuildServiceHardeningCommands(enabled);
+        Assert.Contains(cmds, c => c.StartsWith("failure TouchTechLabStudentService"));
+        Assert.Contains(cmds, c => c.Contains(TamperProtectionCommandBuilder.HardenedServiceSddl));
+
+        var disabled = new TamperProtectionPolicy { Enabled = false, ProtectServiceStop = false };
+        var restoreCmds = TamperProtectionCommandBuilder.BuildServiceHardeningCommands(disabled);
+        Assert.Contains(restoreCmds, c => c.Contains(TamperProtectionCommandBuilder.DefaultServiceSddl));
+    }
+
+    [Fact]
+    public void RbacPolicy_RestrictsTamperProtectionToAdminAndTechnician()
+    {
+        var teacherPerms = RbacPolicy.GetPermissionsForRole(UserRole.Teacher);
+        var techPerms = RbacPolicy.GetPermissionsForRole(UserRole.Technician);
+        var adminPerms = RbacPolicy.GetPermissionsForRole(UserRole.SuperAdmin);
+
+        Assert.True((teacherPerms & Permission.ManageDriveFreeze) != 0);
+        Assert.False((teacherPerms & Permission.ManageTamperProtection) != 0);
+        Assert.True((techPerms & Permission.ManageDriveFreeze) != 0);
+        Assert.True((techPerms & Permission.ManageTamperProtection) != 0);
+        Assert.True((adminPerms & Permission.ManageTamperProtection) != 0);
     }
 }
 

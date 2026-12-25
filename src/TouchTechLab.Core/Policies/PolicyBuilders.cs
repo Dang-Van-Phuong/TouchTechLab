@@ -137,3 +137,135 @@ public static class WindowsFirewallPolicyBuilder
         return cmds;
     }
 }
+
+/// <summary>
+/// Builds Windows Unified Write Filter (UWF - uwfmgr.exe) and Baseline Restore (robocopy) command lists
+/// for freezing Drive C, Drive D, or both so changes revert on reboot.
+/// Always preserves TouchTech Lab agent state (ThawSpace exclusion) and never touches Deep Freeze, Windows Defender, or Firewall.
+/// </summary>
+public static class DriveFreezeCommandBuilder
+{
+    public static IReadOnlyList<string> GetEffectiveExclusions(DriveFreezePolicy policy)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            DriveFreezePolicy.RequiredAgentExclusionPath
+        };
+        foreach (string p in policy.ExclusionPaths)
+        {
+            if (!string.IsNullOrWhiteSpace(p))
+            {
+                set.Add(p.Trim().TrimEnd('\\'));
+            }
+        }
+        return set.ToList();
+    }
+
+    public static IReadOnlyList<string> BuildUwfCommands(DriveFreezePolicy policy)
+    {
+        var cmds = new List<string>();
+        if (policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance)
+        {
+            cmds.Add("volume unprotect C:");
+            cmds.Add("volume unprotect D:");
+            cmds.Add("filter disable");
+            return cmds;
+        }
+
+        int overlayMb = Math.Clamp(policy.OverlayMaxSizeMb, 512, 16384);
+        cmds.Add("filter enable");
+        cmds.Add($"overlay set-size {overlayMb}");
+
+        bool freezeC = policy.Mode is DriveFreezeMode.FreezeC or DriveFreezeMode.FreezeBothCAndD;
+        bool freezeD = policy.Mode is DriveFreezeMode.FreezeD or DriveFreezeMode.FreezeBothCAndD;
+
+        cmds.Add(freezeC ? "volume protect C:" : "volume unprotect C:");
+        cmds.Add(freezeD ? "volume protect D:" : "volume unprotect D:");
+
+        foreach (string path in GetEffectiveExclusions(policy))
+        {
+            bool appliesToC = freezeC && path.StartsWith("C:", StringComparison.OrdinalIgnoreCase);
+            bool appliesToD = freezeD && path.StartsWith("D:", StringComparison.OrdinalIgnoreCase);
+            if (appliesToC || appliesToD)
+            {
+                cmds.Add($@"file add-exclusion ""{path}""");
+            }
+        }
+
+        return cmds;
+    }
+
+    public static IReadOnlyList<string> BuildBaselineRestoreCommands(DriveFreezePolicy policy)
+    {
+        var cmds = new List<string>();
+        if (policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance)
+        {
+            return cmds;
+        }
+
+        var exclusions = GetEffectiveExclusions(policy);
+        string root = string.IsNullOrWhiteSpace(policy.BaselineSnapshotRoot)
+            ? @"C:\ProgramData\TouchTechLab\Baselines"
+            : policy.BaselineSnapshotRoot.TrimEnd('\\');
+
+        if (policy.Mode is DriveFreezeMode.FreezeD or DriveFreezeMode.FreezeBothCAndD)
+        {
+            string xdArgs = string.Join(" ", exclusions
+                .Where(p => p.StartsWith("D:", StringComparison.OrdinalIgnoreCase))
+                .Select(p => $@"""{p}"""));
+            string xdClause = string.IsNullOrEmpty(xdArgs) ? string.Empty : $" /XD {xdArgs}";
+            cmds.Add($@"""{root}\DriveD"" ""D:\"" /MIR /R:1 /W:1 /NP /NFL /NDL{xdClause}");
+        }
+
+        if (policy.Mode is DriveFreezeMode.FreezeC or DriveFreezeMode.FreezeBothCAndD)
+        {
+            // For Drive C in BaselineRestore fallback (Windows Pro without UWF), only restore student profile desktop/downloads/documents,
+            // never overwrite C:\Windows or TouchTechLab Agent data.
+            string xdArgs = string.Join(" ", exclusions
+                .Where(p => p.StartsWith("C:", StringComparison.OrdinalIgnoreCase))
+                .Select(p => $@"""{p}"""));
+            string xdClause = string.IsNullOrEmpty(xdArgs) ? string.Empty : $" /XD {xdArgs}";
+            cmds.Add($@"""{root}\DriveC_Public"" ""C:\Users\Public"" /MIR /R:1 /W:1 /NP /NFL /NDL{xdClause}");
+        }
+
+        return cmds;
+    }
+}
+
+/// <summary>
+/// Builds Windows Service hardening (sc.exe) commands for Tamper Protection.
+/// Denies service Stop/Pause/Delete to non-administrator student accounts and enables automatic restart on failure.
+/// </summary>
+public static class TamperProtectionCommandBuilder
+{
+    public const string DefaultServiceName = "TouchTechLabStudentService";
+
+    // SY = LocalSystem (full), BA = Built-in Administrators (full), AU = Authenticated Users (query/read only, NO stop/pause/delete)
+    public const string HardenedServiceSddl =
+        "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;AU)";
+
+    // Standard service SDDL restoring normal interactive query + admin control
+    public const string DefaultServiceSddl =
+        "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)";
+
+    public static IReadOnlyList<string> BuildServiceHardeningCommands(
+        TamperProtectionPolicy policy,
+        string serviceName = DefaultServiceName)
+    {
+        var cmds = new List<string>
+        {
+            $"failure {serviceName} reset= 60 actions= restart/3000/restart/5000/restart/10000"
+        };
+
+        if (policy.Enabled && policy.ProtectServiceStop)
+        {
+            cmds.Add($"sdset {serviceName} {HardenedServiceSddl}");
+        }
+        else
+        {
+            cmds.Add($"sdset {serviceName} {DefaultServiceSddl}");
+        }
+
+        return cmds;
+    }
+}

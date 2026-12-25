@@ -61,6 +61,8 @@ public enum MessageType : ushort
     QueryInstalledSoftwareResponse = 311,
     QueryUsageHistoryRequest = 312,
     QueryUsageHistoryResponse = 313,
+    ApplyDriveFreezePolicy = 314,
+    ApplyTamperProtectionPolicy = 315,
 
     // Software Deployment & Auto-Update (400-449)
     SoftwareDeployStart = 400,

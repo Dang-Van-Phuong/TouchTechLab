@@ -38,6 +38,7 @@ Filename: "sc.exe"; Parameters: "stop TouchTechLabStudentService"; Flags: runhid
 Filename: "sc.exe"; Parameters: "delete TouchTechLabStudentService"; Flags: runhidden waituntilterminated
 Filename: "sc.exe"; Parameters: "create TouchTechLabStudentService binPath= ""\""{app}\Service\TouchTechLab.Student.Service.exe\"""" start= auto DisplayName= ""TouchTech Lab Student Service"""; Flags: runhidden waituntilterminated
 Filename: "sc.exe"; Parameters: "failure TouchTechLabStudentService reset= 60 actions= restart/5000/restart/5000/restart/10000"; Flags: runhidden waituntilterminated
+Filename: "sc.exe"; Parameters: "sdset TouchTechLabStudentService D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;AU)"; Flags: runhidden waituntilterminated
 Filename: "sc.exe"; Parameters: "start TouchTechLabStudentService"; Flags: runhidden waituntilterminated
 
 [UninstallRun]

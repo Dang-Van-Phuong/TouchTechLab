@@ -1,8 +1,10 @@
+using System.ComponentModel;
 using System.IO;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using TouchTechLab.Core.Enums;
 using TouchTechLab.Core.Models;
 using TouchTechLab.Windows;
 
@@ -13,6 +15,8 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cts = new();
     private NamedPipeClientStream? _pipe;
     private LockOverlayWindow? _lockOverlay;
+    private bool _tamperProtectionEnabled;
+    private bool _allowExit;
 
     public MainWindow()
     {
@@ -20,6 +24,37 @@ public partial class MainWindow : Window
         StudentNameBox.Text = Environment.UserName;
         Loaded += (_, _) => _ = Task.Run(() => ConnectServicePipeLoopAsync(_cts.Token));
         Closed += (_, _) => _cts.Cancel();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (_tamperProtectionEnabled && !_allowExit)
+        {
+            e.Cancel = true;
+            PromptAdminExit();
+            return;
+        }
+        base.OnClosing(e);
+    }
+
+    private void OnAdminExitClick(object sender, RoutedEventArgs e)
+    {
+        if (!_tamperProtectionEnabled)
+        {
+            _allowExit = true;
+            Application.Current.Shutdown();
+            return;
+        }
+        PromptAdminExit();
+    }
+
+    private void PromptAdminExit()
+    {
+        var dlg = new AdminExitDialog { Owner = this };
+        if (dlg.ShowDialog() == true)
+        {
+            _ = SendToServiceAsync("AdminExitAttempt", new { Password = dlg.EnteredPassword });
+        }
     }
 
     private async Task ConnectServicePipeLoopAsync(CancellationToken ct)
@@ -32,7 +67,8 @@ public partial class MainWindow : Window
                 await pipe.ConnectAsync(3000, ct).ConfigureAwait(false);
                 _pipe = pipe;
 
-                Dispatcher.Invoke(() => StatusText.Text = "Trạng thái: Đang được giám sát & kết nối với TouchTech Lab Service");
+                Dispatcher.Invoke(() => StatusText.Text = "Đang giám sát");
+                await SendToServiceAsync("RequestInitialState", new { }).ConfigureAwait(false);
 
                 using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
                 while (!ct.IsCancellationRequested && pipe.IsConnected)
@@ -46,7 +82,7 @@ public partial class MainWindow : Window
             catch (OperationCanceledException) { break; }
             catch
             {
-                Dispatcher.Invoke(() => StatusText.Text = "Trạng thái: Đang chờ kết nối lại TouchTech Lab Service...");
+                Dispatcher.Invoke(() => StatusText.Text = "Đang chờ kết nối lại...");
                 try { await Task.Delay(2000, ct).ConfigureAwait(false); } catch { break; }
             }
             finally
@@ -63,6 +99,44 @@ public partial class MainWindow : Window
             case "LockState":
                 var state = JsonSerializer.Deserialize<PersistentLockState>(msg.PayloadJson);
                 if (state is not null) ApplyLockOverlay(state);
+                break;
+            case "DriveFreezeState":
+                var df = JsonSerializer.Deserialize<DriveFreezePolicy>(msg.PayloadJson);
+                if (df is not null)
+                {
+                    bool active = df.Mode != DriveFreezeMode.None && !df.ThawForMaintenance;
+                    FreezeBadge.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+                    FreezeBadgeText.Text = df.Mode switch
+                    {
+                        DriveFreezeMode.FreezeC => "Đóng băng ổ C:",
+                        DriveFreezeMode.FreezeD => "Đóng băng ổ D:",
+                        DriveFreezeMode.FreezeBothCAndD => "Đóng băng ổ C: & D:",
+                        _ => "Xả băng"
+                    };
+                }
+                break;
+            case "TamperProtectionState":
+                using (var doc = JsonDocument.Parse(msg.PayloadJson))
+                {
+                    _tamperProtectionEnabled = doc.RootElement.TryGetProperty("Enabled", out var prop) && prop.GetBoolean();
+                    TamperBadge.Visibility = _tamperProtectionEnabled ? Visibility.Visible : Visibility.Collapsed;
+                }
+                break;
+            case "AdminExitResult":
+                using (var doc = JsonDocument.Parse(msg.PayloadJson))
+                {
+                    bool ok = doc.RootElement.TryGetProperty("Succeeded", out var prop) && prop.GetBoolean();
+                    if (ok)
+                    {
+                        _allowExit = true;
+                        Application.Current.Shutdown();
+                    }
+                    else
+                    {
+                        NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Sai mật khẩu Quản trị viên — không thể thoát ứng dụng.");
+                        MessageBox.Show(this, "Mật khẩu Quản trị viên không đúng.", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
                 break;
             case "Notification":
                 NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Thông báo: {msg.PayloadJson}");

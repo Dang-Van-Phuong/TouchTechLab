@@ -381,6 +381,124 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
         }
     }
 
+    public PolicyApplyOutcome ApplyDriveFreezePolicy(DriveFreezePolicy policy, DeepFreezeState currentDeepFreezeState)
+    {
+        if (currentDeepFreezeState == DeepFreezeState.Frozen && policy.Mode != DriveFreezeMode.None && !policy.ThawForMaintenance)
+        {
+            return new PolicyApplyOutcome(false,
+                "Phát hiện Deep Freeze đang bật (Frozen). TouchTech Lab không tự ý vô hiệu hóa Deep Freeze để đảm bảo an toàn hệ thống.");
+        }
+
+        try
+        {
+            if (policy.Backend == DriveFreezeBackend.UnifiedWriteFilter)
+            {
+                string uwfPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "uwfmgr.exe");
+                if (!File.Exists(uwfPath))
+                {
+                    return new PolicyApplyOutcome(false,
+                        "Máy không có Windows Unified Write Filter (uwfmgr.exe — chỉ hỗ trợ Windows 10/11 Enterprise, Education hoặc IoT). Hãy bật tính năng UWF hoặc chọn chế độ 'Khôi phục Baseline'.");
+                }
+
+                var cmds = DriveFreezeCommandBuilder.BuildUwfCommands(policy);
+                foreach (string args in cmds)
+                {
+                    int rc = RunProcess(uwfPath, args, ignoreExitCode: args.StartsWith("volume unprotect", StringComparison.OrdinalIgnoreCase));
+                    if (rc != 0 && !args.StartsWith("volume unprotect", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new PolicyApplyOutcome(false, $"Lệnh uwfmgr '{args}' trả về mã lỗi {rc}.", GeneratedArtifacts: cmds);
+                    }
+                }
+
+                string msg = policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance
+                    ? "Đã xả băng UWF. Cần khởi động lại máy học sinh để áp dụng."
+                    : $"Đã cấu hình đóng băng UWF ({policy.Mode}, giữ nguyên dữ liệu TouchTech Lab & thư mục bài tập). Cần khởi động lại máy để kích hoạt.";
+                return new PolicyApplyOutcome(true, msg, GeneratedArtifacts: cmds);
+            }
+            else
+            {
+                var cmds = DriveFreezeCommandBuilder.BuildBaselineRestoreCommands(policy);
+                if (policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance)
+                {
+                    return new PolicyApplyOutcome(true, "Đã chuyển chế độ Baseline Restore sang trạng thái xả băng (không khôi phục khi khởi động).");
+                }
+
+                Directory.CreateDirectory(policy.BaselineSnapshotRoot);
+                foreach (string args in cmds)
+                {
+                    // robocopy exit codes 0..7 indicate success/partial copy without fatal error
+                    int rc = RunProcess("robocopy.exe", args, ignoreExitCode: true);
+                    if (rc >= 8)
+                    {
+                        return new PolicyApplyOutcome(false, $"Robocopy Baseline Restore lỗi mã {rc}.", GeneratedArtifacts: cmds);
+                    }
+                }
+
+                return new PolicyApplyOutcome(true, $"Đã thực thi đồng bộ Baseline Restore ({policy.Mode}).", GeneratedArtifacts: cmds);
+            }
+        }
+        catch (Exception ex)
+        {
+            return new PolicyApplyOutcome(false, $"Lỗi áp dụng chính sách đóng băng ổ đĩa: {ex.Message}");
+        }
+    }
+
+    public PolicyApplyOutcome ApplyTamperProtectionPolicy(TamperProtectionPolicy policy)
+    {
+        try
+        {
+            var cmds = TamperProtectionCommandBuilder.BuildServiceHardeningCommands(policy);
+            foreach (string args in cmds)
+            {
+                RunProcess("sc.exe", args, ignoreExitCode: true);
+            }
+
+            // Apply or clear DisableTaskMgr for active user hives (works for standard non-admin student accounts)
+            bool blockTaskMgr = policy.Enabled && policy.BlockTaskManager;
+            SetDisableTaskManagerPolicy(blockTaskMgr);
+
+            return new PolicyApplyOutcome(true,
+                policy.Enabled
+                    ? $"Đã bật chống tắt ứng dụng (Chặn Task Manager: {blockTaskMgr}, Bảo vệ Service: {policy.ProtectServiceStop})."
+                    : "Đã tắt chế độ chống tắt ứng dụng và khôi phục Task Manager.",
+                GeneratedArtifacts: cmds);
+        }
+        catch (Exception ex)
+        {
+            return new PolicyApplyOutcome(false, $"Lỗi áp dụng chế độ chống tắt ứng dụng: {ex.Message}");
+        }
+    }
+
+    private static void SetDisableTaskManagerPolicy(bool disable)
+    {
+        const string subKey = @"Software\Microsoft\Windows\CurrentVersion\Policies\System";
+        try
+        {
+            using var hkcu = Registry.CurrentUser.CreateSubKey(subKey);
+            if (disable) hkcu.SetValue("DisableTaskMgr", 1, RegistryValueKind.DWord);
+            else hkcu.DeleteValue("DisableTaskMgr", throwOnMissingValue: false);
+        }
+        catch { }
+
+        // When running as LocalSystem service, also update all loaded interactive user hives under HKEY_USERS
+        try
+        {
+            foreach (string sid in Registry.Users.GetSubKeyNames())
+            {
+                if (!sid.StartsWith("S-1-5-21-", StringComparison.OrdinalIgnoreCase) || sid.EndsWith("_Classes", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                try
+                {
+                    using var userSys = Registry.Users.CreateSubKey($@"{sid}\{subKey}");
+                    if (disable) userSys.SetValue("DisableTaskMgr", 1, RegistryValueKind.DWord);
+                    else userSys.DeleteValue("DisableTaskMgr", throwOnMissingValue: false);
+                }
+                catch { }
+            }
+        }
+        catch { }
+    }
+
     private static void SetWallpaperLockRegistry(bool locked)
     {
         using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Policies\ActiveDesktop");

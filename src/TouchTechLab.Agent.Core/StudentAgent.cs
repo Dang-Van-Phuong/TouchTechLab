@@ -57,6 +57,8 @@ public sealed class StudentAgent : IAsyncDisposable
     public event Action<QuizDefinition>? QuizReceived;
     public event Action<PollDefinition>? PollReceived;
     public event Action<AttendanceRequestDto>? AttendanceRequested;
+    public event Action<DriveFreezePolicy>? DriveFreezeChanged;
+    public event Action<TamperProtectionPolicy>? TamperProtectionChanged;
 
     private sealed class StagedIncomingTransfer
     {
@@ -98,7 +100,7 @@ public sealed class StudentAgent : IAsyncDisposable
         _localStore = new SignedLocalPolicyStore(_options.DataDirectory);
         _updateManager = new AutoUpdateManager(Path.Combine(_options.DataDirectory, "InstallRoot"), _options.AgentVersion, updateHealthCheck);
 
-        // Load persisted credentials & policy state IMMEDIATELY on boot (lock persists across disconnect/reboot!)
+        // Load persisted credentials & policy state IMMEDIATELY on boot (lock & tamper protection persist across disconnect/reboot!)
         var creds = _localStore.LoadCredentials();
         if (creds is not null)
         {
@@ -115,6 +117,10 @@ public sealed class StudentAgent : IAsyncDisposable
         {
             _policyExecutor.ApplyLockState(_activePolicy.LockState);
         }
+        if (_activePolicy.TamperProtection.Enabled)
+        {
+            _policyExecutor.ApplyTamperProtectionPolicy(_activePolicy.TamperProtection);
+        }
     }
 
     public Task StartAsync(CancellationToken ct = default)
@@ -123,6 +129,24 @@ public sealed class StudentAgent : IAsyncDisposable
         _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _connectionLoopTask = Task.Run(() => RunAutoReconnectLoopAsync(_cts.Token));
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Verifies the administrator exit password locally (works offline) against the PBKDF2-SHA512 hash pushed by Teacher Server.
+    /// Returns true if tamper protection is disabled or if the password matches.
+    /// </summary>
+    public bool TryVerifyAdminExitPassword(string suppliedPassword)
+    {
+        var tp = _activePolicy.TamperProtection;
+        if (!tp.Enabled)
+        {
+            return true;
+        }
+        if (string.IsNullOrWhiteSpace(tp.AdminExitPasswordHash) || string.IsNullOrEmpty(suppliedPassword))
+        {
+            return false;
+        }
+        return PasswordHasher.VerifyPassword(suppliedPassword, tp.AdminExitPasswordHash);
     }
 
     /// <summary>
@@ -616,6 +640,33 @@ public sealed class StudentAgent : IAsyncDisposable
                 SendAck(frame.CorrelationId, outcome.Succeeded, outcome.Message, rolledBack: outcome.RolledBack);
                 break;
             }
+            case MessageType.ApplyDriveFreezePolicy:
+            {
+                var pol = frame.DeserializeJson<DriveFreezePolicy>();
+                var dfState = _systemInfo.DetectDeepFreezeState();
+                var outcome = _policyExecutor.ApplyDriveFreezePolicy(pol, dfState);
+                if (outcome.Succeeded)
+                {
+                    _activePolicy = _activePolicy with { DriveFreeze = pol, UpdatedAtUtc = DateTime.UtcNow };
+                    _localStore.Save(_activePolicy);
+                    DriveFreezeChanged?.Invoke(pol);
+                }
+                SendAck(frame.CorrelationId, outcome.Succeeded, outcome.Message);
+                break;
+            }
+            case MessageType.ApplyTamperProtectionPolicy:
+            {
+                var pol = frame.DeserializeJson<TamperProtectionPolicy>();
+                var outcome = _policyExecutor.ApplyTamperProtectionPolicy(pol);
+                if (outcome.Succeeded)
+                {
+                    _activePolicy = _activePolicy with { TamperProtection = pol, UpdatedAtUtc = DateTime.UtcNow };
+                    _localStore.Save(_activePolicy);
+                    TamperProtectionChanged?.Invoke(pol);
+                }
+                SendAck(frame.CorrelationId, outcome.Succeeded, outcome.Message);
+                break;
+            }
             case MessageType.ApplyWallpaperPolicy:
             {
                 var dto = frame.DeserializeJson<WallpaperApplyDto>();
@@ -905,7 +956,14 @@ public sealed class StudentAgent : IAsyncDisposable
         _policyExecutor.ApplyInstallRestrictionPolicy(snap.InstallRestriction);
         _policyExecutor.ApplyBrowserPolicy(snap.Browser);
         _policyExecutor.ApplyDeviceControlPolicy(snap.Devices);
+        _policyExecutor.ApplyTamperProtectionPolicy(snap.TamperProtection);
+        if (snap.DriveFreeze.Mode != DriveFreezeMode.None || snap.DriveFreeze.ThawForMaintenance)
+        {
+            _policyExecutor.ApplyDriveFreezePolicy(snap.DriveFreeze, _systemInfo.DetectDeepFreezeState());
+        }
         LockStateChanged?.Invoke(snap.LockState);
+        TamperProtectionChanged?.Invoke(snap.TamperProtection);
+        DriveFreezeChanged?.Invoke(snap.DriveFreeze);
     }
 
     private void ApplyInputEvent(RemoteInputEventDto evt)

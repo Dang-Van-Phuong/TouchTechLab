@@ -69,4 +69,25 @@ public partial class MainWindow : Window
             _viewModel.PowerActionCommand.Execute("Shutdown");
         }
     }
+
+    private void OnConfirmedDriveFreezeClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ConfirmDialog(
+            "Xác nhận bật Đóng băng ổ đĩa",
+            "Mọi dữ liệu thay đổi ngoài thư mục loại trừ sẽ tự động quay về trạng thái ban đầu sau khi khởi động lại máy. Bạn cần khởi động lại máy học sinh để áp dụng UWF.",
+            "Áp dụng đóng băng",
+            isDanger: false) { Owner = this };
+
+        if (dlg.ShowDialog() == true)
+        {
+            _viewModel.ApplyDriveFreezeCommand.Execute(null);
+        }
+    }
+
+    private void OnApplyTamperProtectionClick(object sender, RoutedEventArgs e)
+    {
+        string pwd = TamperAdminPasswordBox.Password;
+        TamperAdminPasswordBox.Clear();
+        _viewModel.ApplyTamperProtectionCommand.Execute(pwd);
+    }
 }

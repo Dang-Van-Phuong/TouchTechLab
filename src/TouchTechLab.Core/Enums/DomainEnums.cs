@@ -44,7 +44,23 @@ public enum Permission : long
     ManageUpdates = 1L << 20,
     ResetWindowsPassword = 1L << 21,
     EmergencyRecovery = 1L << 22,
-    PowerControl = 1L << 23
+    PowerControl = 1L << 23,
+    ManageDriveFreeze = 1L << 24,
+    ManageTamperProtection = 1L << 25
+}
+
+public enum DriveFreezeMode
+{
+    None = 0,
+    FreezeC = 1,
+    FreezeD = 2,
+    FreezeBothCAndD = 3
+}
+
+public enum DriveFreezeBackend
+{
+    UnifiedWriteFilter = 0,
+    BaselineRestore = 1
 }
 
 public enum InternetPolicyMode

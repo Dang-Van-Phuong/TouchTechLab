@@ -92,6 +92,66 @@ public sealed partial class TeacherServer
         return DispatchCommandAsync(ids, MessageType.RollbackInstallRestrictionPolicy, new { }, ct: ct);
     }
 
+    // --- Drive Freeze (Đóng băng ổ C / ổ D) ---
+    public Task<List<CommandExecutionResult>> ApplyDriveFreezePolicyAsync(
+        AuthenticatedSession session,
+        IEnumerable<string> deviceIds,
+        DriveFreezePolicy policy,
+        CancellationToken ct = default)
+    {
+        RbacPolicy.EnsurePermission(session, Permission.ManageDriveFreeze, "Cấu hình đóng băng ổ đĩa C/D");
+        var safeExclusions = TouchTechLab.Core.Policies.DriveFreezeCommandBuilder.GetEffectiveExclusions(policy).ToList();
+        var safePolicy = policy with
+        {
+            ExclusionPaths = safeExclusions,
+            PendingRebootRequired = policy.Backend == DriveFreezeBackend.UnifiedWriteFilter
+        };
+        var ids = deviceIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        PersistDevicePolicyTransform(ids, (p, _) => p with { DriveFreeze = safePolicy });
+        LogAudit(session, "ApplyDriveFreezePolicy", $"{ids.Count} máy", true,
+            $"Mode={safePolicy.Mode}, Backend={safePolicy.Backend}, Thaw={safePolicy.ThawForMaintenance}, Exclusions={safeExclusions.Count}");
+        return DispatchCommandAsync(ids, MessageType.ApplyDriveFreezePolicy, safePolicy, ct: ct);
+    }
+
+    // --- Tamper Protection & Admin Exit Password (Chống tắt ứng dụng / Task Manager) ---
+    public Task<List<CommandExecutionResult>> ApplyTamperProtectionPolicyAsync(
+        AuthenticatedSession session,
+        IEnumerable<string> deviceIds,
+        bool enabled,
+        bool blockTaskManager,
+        bool protectServiceStop,
+        bool autoRelaunchTray,
+        string? adminExitPlaintextPassword,
+        CancellationToken ct = default)
+    {
+        RbacPolicy.EnsurePermission(session, Permission.ManageTamperProtection, "Cấu hình chống tắt ứng dụng & mật khẩu thoát Admin");
+
+        if (enabled && string.IsNullOrWhiteSpace(adminExitPlaintextPassword))
+        {
+            throw new InvalidOperationException("Vui lòng nhập mật khẩu quản trị viên dùng để thoát ứng dụng khi bật chế độ chống tắt.");
+        }
+
+        string? passwordHash = !string.IsNullOrWhiteSpace(adminExitPlaintextPassword)
+            ? PasswordHasher.HashPassword(adminExitPlaintextPassword)
+            : null;
+
+        var policy = new TamperProtectionPolicy
+        {
+            Enabled = enabled,
+            BlockTaskManager = enabled && blockTaskManager,
+            ProtectServiceStop = enabled && protectServiceStop,
+            AutoRelaunchTray = enabled && autoRelaunchTray,
+            AdminExitPasswordHash = passwordHash,
+            UpdatedAtUtc = DateTime.UtcNow
+        };
+
+        var ids = deviceIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        PersistDevicePolicyTransform(ids, (p, _) => p with { TamperProtection = policy });
+        LogAudit(session, "ApplyTamperProtectionPolicy", $"{ids.Count} máy", true,
+            $"Enabled={policy.Enabled}, BlockTaskMgr={policy.BlockTaskManager}, ProtectService={policy.ProtectServiceStop}, AutoRelaunch={policy.AutoRelaunchTray}");
+        return DispatchCommandAsync(ids, MessageType.ApplyTamperProtectionPolicy, policy, ct: ct);
+    }
+
     // --- Wallpaper Manager ---
     public WallpaperLibraryItem AddWallpaperToLibrary(
         AuthenticatedSession session,

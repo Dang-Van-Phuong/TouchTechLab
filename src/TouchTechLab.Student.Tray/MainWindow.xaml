@@ -15,12 +15,22 @@
     </Grid.RowDefinitions>
 
     <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="10" Padding="16">
-      <DockPanel>
-        <Border DockPanel.Dock="Right" Background="#DCFCE7" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
-          <TextBlock x:Name="StatusText" Text="Đang giám sát" FontSize="13" FontWeight="SemiBold" Foreground="#16A34A" />
-        </Border>
-        <TextBlock Text="TouchTech Lab" FontSize="18" FontWeight="SemiBold" Foreground="#292524" VerticalAlignment="Center" />
-      </DockPanel>
+      <StackPanel>
+        <DockPanel>
+          <Border DockPanel.Dock="Right" Background="#DCFCE7" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+            <TextBlock x:Name="StatusText" Text="Đang giám sát" FontSize="13" FontWeight="SemiBold" Foreground="#16A34A" />
+          </Border>
+          <TextBlock Text="TouchTech Lab" FontSize="18" FontWeight="SemiBold" Foreground="#292524" VerticalAlignment="Center" />
+        </DockPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <Border x:Name="FreezeBadge" Visibility="Collapsed" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="0,0,6,0">
+            <TextBlock x:Name="FreezeBadgeText" Text="Đóng băng ổ đĩa" FontSize="12" FontWeight="SemiBold" Foreground="#2563EB" />
+          </Border>
+          <Border x:Name="TamperBadge" Visibility="Collapsed" Background="#F3E5DD" BorderBrush="#9B3F26" BorderThickness="1" CornerRadius="6" Padding="8,2">
+            <TextBlock Text="Bảo vệ chống tắt (Admin)" FontSize="12" FontWeight="SemiBold" Foreground="#9B3F26" />
+          </Border>
+        </StackPanel>
+      </StackPanel>
     </Border>
 
     <Border Grid.Row="1" Margin="0,16,0,0" Background="#FFFFFF" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="10" Padding="16">
@@ -29,10 +39,14 @@
         <TextBox x:Name="StudentNameBox" Height="38" Margin="0,4,0,12" Padding="10,6" BorderBrush="#DED9CE" VerticalContentAlignment="Center" />
         <TextBlock Text="Tin nhắn / Yêu cầu hỗ trợ" FontSize="13.5" Foreground="#78716C" />
         <TextBox x:Name="MessageBoxInput" Height="56" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,4,0,12" Padding="10,6" BorderBrush="#DED9CE" />
-        <StackPanel Orientation="Horizontal">
-          <Button Content="Yêu cầu hỗ trợ" Click="OnSendHelpClick" Height="40" Padding="16,0" Background="#9B3F26" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" />
-          <Button Content="Gửi tin nhắn" Click="OnSendChatClick" Height="40" Padding="16,0" Background="#FFFFFF" Foreground="#292524" BorderBrush="#DED9CE" BorderThickness="1" />
-        </StackPanel>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Thoát (Admin)" Click="OnAdminExitClick" Height="40" Padding="12,0"
+                  Background="#FFFFFF" Foreground="#9B3F26" BorderBrush="#DED9CE" BorderThickness="1" ToolTip="Yêu cầu mật khẩu quản trị viên để thoát" />
+          <StackPanel Orientation="Horizontal">
+            <Button Content="Yêu cầu hỗ trợ" Click="OnSendHelpClick" Height="40" Padding="16,0" Background="#9B3F26" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" />
+            <Button Content="Gửi tin nhắn" Click="OnSendChatClick" Height="40" Padding="16,0" Background="#FFFFFF" Foreground="#292524" BorderBrush="#DED9CE" BorderThickness="1" />
+          </StackPanel>
+        </DockPanel>
       </StackPanel>
     </Border>
 

@@ -26,7 +26,8 @@ public static class RbacPolicy
             Permission.TeachingTools |
             Permission.ManageLabModes |
             Permission.ViewAuditLogs |
-            Permission.PowerControl,
+            Permission.PowerControl |
+            Permission.ManageDriveFreeze,
         UserRole.Technician =>
             Permission.ManageLabs |
             Permission.ManageDevices |
@@ -46,7 +47,9 @@ public static class RbacPolicy
             Permission.ManageUpdates |
             Permission.ResetWindowsPassword |
             Permission.EmergencyRecovery |
-            Permission.PowerControl,
+            Permission.PowerControl |
+            Permission.ManageDriveFreeze |
+            Permission.ManageTamperProtection,
         UserRole.Student => Permission.None,
         _ => Permission.None
     };

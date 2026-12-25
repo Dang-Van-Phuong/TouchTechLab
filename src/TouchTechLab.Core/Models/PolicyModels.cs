@@ -99,6 +99,38 @@ public sealed record LabModeProfile
     public DeviceControlPolicy Devices { get; init; } = new();
 }
 
+public sealed record DriveFreezePolicy
+{
+    public const string RequiredAgentExclusionPath = @"C:\ProgramData\TouchTechLab\Agent";
+    public const string DefaultHomeworkExclusionPath = @"D:\BaiTap";
+
+    public DriveFreezeMode Mode { get; init; } = DriveFreezeMode.None;
+    public DriveFreezeBackend Backend { get; init; } = DriveFreezeBackend.UnifiedWriteFilter;
+    public List<string> ExclusionPaths { get; init; } = new()
+    {
+        RequiredAgentExclusionPath,
+        DefaultHomeworkExclusionPath
+    };
+    public bool PreserveAgentState => true;
+    public bool ThawForMaintenance { get; init; }
+    public bool PendingRebootRequired { get; init; }
+    public int OverlayMaxSizeMb { get; init; } = 2048;
+    public string BaselineSnapshotRoot { get; init; } = @"C:\ProgramData\TouchTechLab\Baselines";
+}
+
+public sealed record TamperProtectionPolicy
+{
+    public bool Enabled { get; init; }
+    public bool BlockTaskManager { get; init; }
+    public bool ProtectServiceStop { get; init; } = true;
+    public bool AutoRelaunchTray { get; init; } = true;
+    /// <summary>
+    /// PBKDF2-SHA512 salted hash of the administrator exit password. Never plaintext.
+    /// </summary>
+    public string? AdminExitPasswordHash { get; init; }
+    public DateTime? UpdatedAtUtc { get; init; }
+}
+
 public sealed record PolicySnapshot
 {
     public long PolicyEpoch { get; init; }
@@ -109,6 +141,8 @@ public sealed record PolicySnapshot
     public WallpaperPolicy Wallpaper { get; init; } = new();
     public BrowserPolicy Browser { get; init; } = new();
     public DeviceControlPolicy Devices { get; init; } = new();
+    public DriveFreezePolicy DriveFreeze { get; init; } = new();
+    public TamperProtectionPolicy TamperProtection { get; init; } = new();
     public DateTime UpdatedAtUtc { get; init; } = DateTime.UtcNow;
 }
 
