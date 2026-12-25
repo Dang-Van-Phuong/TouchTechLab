@@ -1,15 +1,16 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- TouchTech Lab Warm Ivory & Terracotta Theme -->
+  <!-- Warm Minimalism & Classic Academic (Flat, Zero Gradients, Muted Earth Tones) -->
   <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F8F7F2" />
   <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#FDFCF8" />
   <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FDFCF8" />
+  <SolidColorBrush x:Key="ScreenSurfaceBrush" Color="#F2EFE8" />
   <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#DED9CE" />
   <SolidColorBrush x:Key="TextPrimaryBrush" Color="#171717" />
   <SolidColorBrush x:Key="TextSecondaryBrush" Color="#78716C" />
   <SolidColorBrush x:Key="BrandAccentBrush" Color="#9B3F26" />
-  <SolidColorBrush x:Key="BrandAccentLightBrush" Color="#F5EAE6" />
-  <SolidColorBrush x:Key="DangerBrush" Color="#9B2C2C" />
-  <SolidColorBrush x:Key="WarningBrush" Color="#B45309" />
-  <SolidColorBrush x:Key="SuccessBrush" Color="#2F6F4E" />
+  <SolidColorBrush x:Key="BrandAccentLightBrush" Color="#F4EBE7" />
+  <SolidColorBrush x:Key="DangerBrush" Color="#7A2818" />
+  <SolidColorBrush x:Key="WarningBrush" Color="#8C5A2B" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="#5A7258" />
 </ResourceDictionary>

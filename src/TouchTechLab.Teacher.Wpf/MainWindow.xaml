@@ -145,10 +145,11 @@
                           <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsSelected}" />
                           <TextBlock Text="{Binding MachineName}" FontWeight="Bold" FontSize="12.5" />
                         </DockPanel>
-                        <Border Height="76" Margin="0,5" Background="#1C1917" CornerRadius="3">
+                        <Border Height="74" Margin="0,5" Background="{DynamicResource ScreenSurfaceBrush}"
+                                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="2">
                           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="{Binding StatusDisplay}" Foreground="#F8F7F2" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding ActiveApp}" Foreground="#A8A29E" FontSize="10.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="158" />
+                            <TextBlock Text="{Binding StatusDisplay}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding ActiveApp}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="156" />
                           </StackPanel>
                         </Border>
                         <TextBlock Text="{Binding LoggedInUser}" FontSize="11" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
