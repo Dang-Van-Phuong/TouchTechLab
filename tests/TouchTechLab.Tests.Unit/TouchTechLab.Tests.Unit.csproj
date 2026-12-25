@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TouchTechLab.Core\TouchTechLab.Core.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Security\TouchTechLab.Security.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Persistence\TouchTechLab.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Server\TouchTechLab.Server.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Agent.Core\TouchTechLab.Agent.Core.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Teacher.ViewModels\TouchTechLab.Teacher.ViewModels.csproj" />
+  </ItemGroup>
+</Project>

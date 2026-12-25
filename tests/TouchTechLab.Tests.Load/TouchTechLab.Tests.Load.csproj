@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TouchTechLab.Core\TouchTechLab.Core.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Security\TouchTechLab.Security.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Persistence\TouchTechLab.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Server\TouchTechLab.Server.csproj" />
+    <ProjectReference Include="..\..\src\TouchTechLab.Agent.Core\TouchTechLab.Agent.Core.csproj" />
+  </ItemGroup>
+</Project>

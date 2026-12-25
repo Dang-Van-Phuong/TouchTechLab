@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>TouchTechLab.Host.Cli</AssemblyName>
+    <RootNamespace>TouchTechLab.Host.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TouchTechLab.Core\TouchTechLab.Core.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Security\TouchTechLab.Security.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Persistence\TouchTechLab.Persistence.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Server\TouchTechLab.Server.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Agent.Core\TouchTechLab.Agent.Core.csproj" />
+  </ItemGroup>
+</Project>

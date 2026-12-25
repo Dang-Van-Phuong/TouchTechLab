@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>TouchTechLab.Teacher.ViewModels</AssemblyName>
+    <RootNamespace>TouchTechLab.Teacher.ViewModels</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TouchTechLab.Core\TouchTechLab.Core.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Security\TouchTechLab.Security.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Persistence\TouchTechLab.Persistence.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Server\TouchTechLab.Server.csproj" />
+  </ItemGroup>
+</Project>

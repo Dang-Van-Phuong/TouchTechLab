@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>TouchTechLab.Server</AssemblyName>
+    <RootNamespace>TouchTechLab.Server</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TouchTechLab.Core\TouchTechLab.Core.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Security\TouchTechLab.Security.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Persistence\TouchTechLab.Persistence.csproj" />
+  </ItemGroup>
+</Project>

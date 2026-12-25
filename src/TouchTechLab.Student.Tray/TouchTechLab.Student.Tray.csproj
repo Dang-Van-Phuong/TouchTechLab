@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>TouchTechLab.Student.Tray</AssemblyName>
+    <RootNamespace>TouchTechLab.Student.Tray</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TouchTechLab.Core\TouchTechLab.Core.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Protocol\TouchTechLab.Protocol.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Security\TouchTechLab.Security.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Agent.Core\TouchTechLab.Agent.Core.csproj" />
+    <ProjectReference Include="..\TouchTechLab.Windows\TouchTechLab.Windows.csproj" />
+  </ItemGroup>
+</Project>
