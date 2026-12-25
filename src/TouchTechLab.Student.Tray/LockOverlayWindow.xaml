@@ -3,25 +3,21 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
         Topmost="True" ShowInTaskbar="False"
-        Background="#020617" Foreground="#F8FAFC" FontFamily="Segoe UI">
+        Background="#F8F7F2" Foreground="#171717" FontFamily="Georgia">
   <Grid>
-    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="540">
-      <TextBlock Text="TOUCHTECH LAB" FontSize="24" FontWeight="Bold" Foreground="#14B8A6" HorizontalAlignment="Center" />
-      <TextBlock x:Name="LockMessageText"
-                 Text="Màn hình đã được giáo viên khóa. Vui lòng chú ý nghe giảng."
-                 FontSize="20" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,28" />
+    <Border VerticalAlignment="Center" HorizontalAlignment="Center" Width="400"
+            Background="#FDFCF8" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="4" Padding="24">
+      <StackPanel>
+        <TextBlock Text="TOUCHTECH LAB" FontSize="13" FontWeight="Bold" Foreground="#9B3F26" HorizontalAlignment="Center" />
+        <TextBlock x:Name="LockMessageText"
+                   Text="Màn hình đang khóa"
+                   FontSize="20" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,18" />
 
-      <Border Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel>
-          <TextBlock Text="Phục hồi khẩn cấp (Dành cho Quản trị viên được xác thực)" FontWeight="SemiBold" Foreground="#94A3B8" FontSize="12" />
-          <TextBlock x:Name="ChallengeText" FontFamily="Consolas" FontSize="13" Foreground="#38BDF8" Margin="0,6,0,8" />
-          <StackPanel Orientation="Horizontal">
-            <TextBox x:Name="RecoveryCodeBox" Width="220" Padding="6,4" />
-            <Button Content="Xác nhận mở khóa" Click="OnSubmitRecoveryClick" Margin="8,0,0,0" Padding="12,5"
-                    Background="#0F766E" Foreground="White" BorderThickness="0" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
-    </StackPanel>
+        <TextBlock x:Name="ChallengeText" FontSize="12" Foreground="#78716C" Margin="0,0,0,6" />
+        <TextBox x:Name="RecoveryCodeBox" Padding="8,6" Background="#FDFCF8" BorderBrush="#DED9CE" Margin="0,0,0,10" />
+        <Button Content="Mở khóa quản trị" Click="OnSubmitRecoveryClick" Padding="12,8"
+                Background="#9B3F26" Foreground="White" BorderThickness="0" FontWeight="Bold" />
+      </StackPanel>
+    </Border>
   </Grid>
 </Window>
