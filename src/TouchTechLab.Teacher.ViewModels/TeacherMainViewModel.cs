@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.1.0";
+    [ObservableProperty] private string _currentAppVersion = "1.2.0";
     [ObservableProperty] private string _updateFeedUrl = "https://github.com/Dang-Van-Phuong/TouchTechLab/releases/latest/download/update-manifest.json";
     [ObservableProperty] private bool _autoCheckUpdatesOnStartup = true;
     [ObservableProperty] private bool _hasUpdateAvailable;
@@ -187,7 +187,22 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _updateStatusMessage = "Chưa kiểm tra cập nhật.";
     [ObservableProperty] private int _updateProgressPercent;
     [ObservableProperty] private bool _isUpdating;
+    [ObservableProperty] private string _sendFilePath = string.Empty;
     private UpdateFeedManifest? _latestManifest;
+
+    public event Action<string>? TeacherUpdaterScriptReady;
+
+    public bool IsMonitorWorkspaceActive => ActiveSection is
+        NavigationSection.Overview or
+        NavigationSection.Labs or
+        NavigationSection.Monitoring or
+        NavigationSection.RemoteControl or
+        NavigationSection.MultiControl or
+        NavigationSection.Broadcast;
+
+    public string ServerCertThumbprintShort => _server.ServerCertThumbprint.Length > 16
+        ? _server.ServerCertThumbprint[..16] + "..."
+        : _server.ServerCertThumbprint;
 
     public double SidebarWidth => IsSidebarCollapsed ? 68 : 232;
     public double ThumbnailImageHeight => Math.Round((ThumbnailCardWidth - 24) * 9.0 / 16.0);
@@ -512,30 +527,12 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     private void Navigate(NavigationSection section)
     {
         ActiveSection = section;
+        OnPropertyChanged(nameof(IsMonitorWorkspaceActive));
         foreach (var item in NavigationItems)
         {
             item.IsActive = item.Section == section;
         }
         ActiveSectionTitle = NavigationItems.FirstOrDefault(i => i.Section == section)?.Title ?? "TouchTech Lab";
-
-        // Synchronize contextual Inspector tab when switching policy/configuration modules
-        ActiveInspectorTab = section switch
-        {
-            NavigationSection.Internet => "Internet",
-            NavigationSection.Applications => "Applications",
-            NavigationSection.SoftwareDeployment => "InstallBlocker",
-            NavigationSection.Wallpaper => "Wallpaper",
-            NavigationSection.Browser => "Browser",
-            NavigationSection.Communication => "Notifications",
-            NavigationSection.Labs => "LabMode",
-            _ => ActiveInspectorTab
-        };
-        if (section is NavigationSection.Internet or NavigationSection.Applications or NavigationSection.SoftwareDeployment
-            or NavigationSection.Wallpaper or NavigationSection.Browser or NavigationSection.Communication)
-        {
-            IsInspectorOpen = true;
-        }
-
         if (section == NavigationSection.AuditLogs) RefreshAuditLogs();
     }
 
@@ -1204,13 +1201,34 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             }
 
             string scriptPath = svc.PrepareTeacherUpdaterScript(localPath, AppContext.BaseDirectory);
-            UpdateStatusMessage = $"Đã tải và xác thực v{_latestManifest.LatestVersion}. Sẵn sàng khởi chạy trình cập nhật ({Path.GetFileName(scriptPath)}).";
+            UpdateStatusMessage = $"Đã tải và xác thực v{_latestManifest.LatestVersion}. Đang khởi chạy trình cập nhật tự động...";
             StatusBanner = UpdateStatusMessage;
+            TeacherUpdaterScriptReady?.Invoke(scriptPath);
         }
         finally
         {
             IsUpdating = false;
         }
+    }
+
+    [RelayCommand]
+    private async Task SendSelectedFileAsync()
+    {
+        if (!EnsureLoggedIn() || string.IsNullOrWhiteSpace(SendFilePath) || !File.Exists(SendFilePath))
+        {
+            StatusBanner = "Vui lòng chọn tệp hợp lệ để gửi xuống máy học sinh.";
+            return;
+        }
+        string destDir = SendFileDestination switch
+        {
+            "Desktop" => @"%USERPROFILE%\Desktop",
+            "Documents" => @"%USERPROFILE%\Documents",
+            _ => $@"D:\TouchTechLab_Shared\{(string.IsNullOrWhiteSpace(LinkedFolderName) ? "BaiTap_LienKet" : LinkedFolderName.Trim())}"
+        };
+        string fileName = Path.GetFileName(SendFilePath);
+        var res = await _server.SendFilesToStudentsAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(),
+            new[] { (SendFilePath, fileName) }, destDir);
+        ApplyResults($"Gửi tệp '{fileName}' tới {SendFileDestination}", res);
     }
 
     [RelayCommand]

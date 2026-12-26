@@ -183,11 +183,13 @@
                    Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
       </Border>
 
-      <!-- ==================== BODY: FULL-WIDTH WORKSPACE (NO RIGHT INSPECTOR DRAWER) ==================== -->
-      <DockPanel Margin="16,12,16,12">
+      <!-- ==================== BODY: DYNAMIC FULL-WIDTH WORKSPACE ==================== -->
+      <Grid Margin="16,12,16,12">
+        <!-- 1. MONITOR / OVERVIEW WORKSPACE -->
+        <DockPanel Visibility="{Binding IsMonitorWorkspaceActive, Converter={StaticResource BoolToVis}}">
 
           <!-- ==================== HORIZONTAL QUICK-COMMAND RIBBON (EVENLY DISTRIBUTED) ==================== -->
-          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="6,6" Margin="0,0,0,10">
+          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="4,6" Margin="0,0,0,10">
             <UniformGrid Rows="1">
               <Button Style="{StaticResource RibbonButtonStyle}" IsEnabled="{Binding CanExecuteLockAction}"
                       Command="{Binding LockSelectedCommand}" ToolTip="Khóa chuột &amp; bàn phím (không hẹn giờ)">
@@ -524,7 +526,360 @@
               </DockPanel>
             </Border>
           </Grid>
-      </DockPanel>
+        </DockPanel>
+
+        <!-- 2. INTERNET PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Internet}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="640">
+              <TextBlock Text="Quản lý Internet (Luôn giữ kết nối LAN)" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16" />
+              <UniformGrid Columns="2" Margin="0,0,0,16">
+                <Button Content="Mở Internet" Style="{StaticResource PrimaryButtonStyle}" Height="42" Margin="0,0,6,0" Command="{Binding OpenInternetCommand}" />
+                <Button Content="Đóng Internet (giữ LAN)" Style="{StaticResource DangerButtonStyle}" Height="42" Margin="6,0,0,0" Command="{Binding CloseInternetCommand}" />
+              </UniformGrid>
+              <TextBlock Text="Chế độ nâng cao (Danh sách cho phép / chặn)" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+              <ComboBox SelectedItem="{Binding InternetMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,10">
+                <enums:InternetPolicyMode>AllowAll</enums:InternetPolicyMode>
+                <enums:InternetPolicyMode>BlockAll</enums:InternetPolicyMode>
+                <enums:InternetPolicyMode>AllowListOnly</enums:InternetPolicyMode>
+                <enums:InternetPolicyMode>BlockList</enums:InternetPolicyMode>
+              </ComboBox>
+              <TextBox Text="{Binding WebsiteListText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="110" Margin="0,0,0,12" />
+              <Button Content="Áp dụng danh sách website" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Padding="20,0" Command="{Binding ApplyInternetPolicyCommand}" />
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+
+        <!-- 3. APPLICATIONS PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Applications}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="640">
+              <TextBlock Text="Quản lý ứng dụng" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+              <ComboBox SelectedItem="{Binding AppPolicyMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,10">
+                <enums:ApplicationPolicyMode>AllowAll</enums:ApplicationPolicyMode>
+                <enums:ApplicationPolicyMode>BlockList</enums:ApplicationPolicyMode>
+                <enums:ApplicationPolicyMode>AllowListOnly</enums:ApplicationPolicyMode>
+              </ComboBox>
+              <CheckBox Content="Chặn phần mềm portable" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding BlockPortableApps}" Margin="0,0,0,10" />
+              <TextBlock Text="Danh sách tiến trình (mỗi dòng 1 tên, ví dụ: steam, roblox)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6" />
+              <TextBox Text="{Binding AppListText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="120" Margin="0,0,0,14" />
+              <Button Content="Áp dụng chính sách ứng dụng" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Padding="20,0" Command="{Binding ApplyApplicationPolicyCommand}" />
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+
+        <!-- 4. SOFTWARE DEPLOYMENT + DRIVE C/D BLOCKER + DRIVE FREEZE PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=SoftwareDeployment}">
+          <UniformGrid Columns="2" VerticalAlignment="Top">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Chặn cài đặt phần mềm ổ C &amp; D" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <ComboBox SelectedItem="{Binding DriveBlockMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,10">
+                  <enums:DriveInstallRestrictionMode>AllowAll</enums:DriveInstallRestrictionMode>
+                  <enums:DriveInstallRestrictionMode>BlockDriveC</enums:DriveInstallRestrictionMode>
+                  <enums:DriveInstallRestrictionMode>BlockDriveD</enums:DriveInstallRestrictionMode>
+                  <enums:DriveInstallRestrictionMode>BlockBothCAndD</enums:DriveInstallRestrictionMode>
+                </ComboBox>
+                <ComboBox SelectedItem="{Binding DriveEnforcementMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,10">
+                  <enums:PolicyEnforcementMode>AuditOnly</enums:PolicyEnforcementMode>
+                  <enums:PolicyEnforcementMode>Enforce</enums:PolicyEnforcementMode>
+                </ComboBox>
+                <TextBlock Text="Đường dẫn ngoại lệ" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding InstallExceptionsText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="90" Margin="0,0,0,14" />
+                <UniformGrid Columns="2">
+                  <Button Content="Áp dụng chặn C/D" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" Command="{Binding ApplyInstallRestrictionCommand}" />
+                  <Button Content="Khôi phục" Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0" Command="{Binding RollbackInstallRestrictionCommand}" />
+                </UniformGrid>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="10,0,0,0">
+              <StackPanel>
+                <TextBlock Text="Đóng băng ổ đĩa C / D" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <ComboBox SelectedItem="{Binding DriveFreezeMode}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,10">
+                  <enums:DriveFreezeMode>None</enums:DriveFreezeMode>
+                  <enums:DriveFreezeMode>FreezeC</enums:DriveFreezeMode>
+                  <enums:DriveFreezeMode>FreezeD</enums:DriveFreezeMode>
+                  <enums:DriveFreezeMode>FreezeBothCAndD</enums:DriveFreezeMode>
+                </ComboBox>
+                <ComboBox SelectedItem="{Binding DriveFreezeBackend}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,10">
+                  <enums:DriveFreezeBackend>UnifiedWriteFilter</enums:DriveFreezeBackend>
+                  <enums:DriveFreezeBackend>BaselineRestore</enums:DriveFreezeBackend>
+                </ComboBox>
+                <TextBlock Text="Thư mục loại trừ (không bị xóa khi khởi động lại)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding DriveFreezeExclusionsText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="90" Margin="0,0,0,14" />
+                <UniformGrid Columns="2">
+                  <Button Content="Đóng băng" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanManageDriveFreeze}" Margin="0,0,6,0" Click="OnConfirmedDriveFreezeClick" />
+                  <Button Content="Xả băng" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{Binding CanManageDriveFreeze}" Margin="6,0,0,0" Command="{Binding ThawDriveFreezeCommand}" />
+                </UniformGrid>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+        </ScrollViewer>
+
+        <!-- 5. WALLPAPER PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Wallpaper}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="640">
+              <TextBlock Text="Cài đặt hình nền hàng loạt" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+              <DockPanel Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Content="Chọn ảnh..." Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Click="OnBrowseWallpaperClick" />
+                <TextBox Text="{Binding SelectedWallpaperPath}" Style="{StaticResource ModernTextBoxStyle}" />
+              </DockPanel>
+              <ComboBox SelectedItem="{Binding WallpaperFitStyle}" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,10">
+                <enums:WallpaperFitStyle>Fill</enums:WallpaperFitStyle>
+                <enums:WallpaperFitStyle>Fit</enums:WallpaperFitStyle>
+                <enums:WallpaperFitStyle>Stretch</enums:WallpaperFitStyle>
+                <enums:WallpaperFitStyle>Center</enums:WallpaperFitStyle>
+                <enums:WallpaperFitStyle>Tile</enums:WallpaperFitStyle>
+              </ComboBox>
+              <CheckBox Content="Khóa quyền thay đổi hình nền trên máy học sinh" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding LockWallpaperChanges}" Margin="0,0,0,16" />
+              <StackPanel Orientation="Horizontal">
+                <Button Content="Cài đặt hình nền" Style="{StaticResource PrimaryButtonStyle}" Padding="20,0" Margin="0,0,10,0" Command="{Binding ApplyWallpaperCommand}" />
+                <Button Content="Khôi phục hình nền cũ" Style="{StaticResource SecondaryButtonStyle}" Padding="16,0" Command="{Binding RestoreWallpaperCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+
+        <!-- 6. BROWSER PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Browser}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="640">
+              <TextBlock Text="Cấu hình trình duyệt Chrome &amp; Edge" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+              <TextBlock Text="Trang chủ mặc định" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+              <TextBox Text="{Binding BrowserHomepageUrl}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,12" />
+              <TextBlock Text="Danh sách trang tự mở khi khởi động trình duyệt (mỗi dòng 1 URL)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+              <TextBox Text="{Binding BrowserStartupUrlsText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="100" Margin="0,0,0,10" />
+              <CheckBox Content="Tự động mở website khi đăng nhập Windows" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding BrowserAutoOpenLogon}" />
+              <CheckBox Content="Khóa quyền thay đổi cấu hình trình duyệt" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding LockBrowserSettings}" Margin="0,4,0,16" />
+              <Button Content="Áp dụng cấu hình trình duyệt" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Padding="20,0" Command="{Binding ApplyBrowserPolicyCommand}" />
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+
+        <!-- 7. DEVICES PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Devices}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="680" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="600">
+              <TextBlock Text="Quản lý thiết bị ngoại vi" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+              <CheckBox Content="Chặn USB lưu trữ (không chặn bàn phím &amp; chuột USB)" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding BlockUsbStorage}" />
+              <CheckBox Content="Chặn sao chép dữ liệu qua USB" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding BlockUsbCopy}" />
+              <CheckBox Content="Chặn máy in" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding BlockPrinters}" />
+              <CheckBox Content="Chặn Webcam" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding BlockWebcam}" />
+              <CheckBox Content="Tắt âm thanh toàn bộ máy học sinh" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding MuteAudio}" Margin="0,4,0,16" />
+              <Button Content="Áp dụng chính sách thiết bị" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Padding="20,0" Command="{Binding ApplyDeviceControlCommand}" />
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+
+        <!-- 8. FILES (SEND & LINKED COLLECTION FOLDER) PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Files}">
+          <UniformGrid Columns="2" VerticalAlignment="Top">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Gửi tệp tới máy học sinh" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <DockPanel Margin="0,0,0,10">
+                  <Button DockPanel.Dock="Right" Content="Chọn tệp..." Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Click="OnBrowseSendFileClick" />
+                  <TextBox Text="{Binding SendFilePath}" Style="{StaticResource ModernTextBoxStyle}" />
+                </DockPanel>
+                <TextBlock Text="Nơi lưu trên máy con" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <ComboBox SelectedValue="{Binding SendFileDestination}" SelectedValuePath="Tag" Style="{StaticResource ModernComboBoxStyle}" Margin="0,0,0,14">
+                  <ComboBoxItem Content="Desktop" Tag="Desktop" />
+                  <ComboBoxItem Content="Documents" Tag="Documents" />
+                  <ComboBoxItem Content="Thư mục liên kết máy chủ" Tag="LinkedServerFolder" />
+                </ComboBox>
+                <Button Content="Gửi tệp ngay" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SendSelectedFileCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="10,0,0,0">
+              <StackPanel>
+                <TextBlock Text="Thu bài qua Thư mục liên kết" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <TextBlock Text="Tên thư mục liên kết máy chủ ↔ máy con" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding LinkedFolderName}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,14" />
+                <UniformGrid Columns="2">
+                  <Button Content="Tạo thư mục liên kết" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" Command="{Binding CreateLinkedSubmissionFolderCommand}" />
+                  <Button Content="Thu bài lên máy chủ" Style="{StaticResource PrimaryButtonStyle}" Margin="6,0,0,0" Command="{Binding CollectLinkedFolderSubmissionsCommand}" />
+                </UniformGrid>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+        </ScrollViewer>
+
+        <!-- 9. COMMUNICATION PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Communication}">
+          <UniformGrid Columns="2" VerticalAlignment="Top">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Gửi thông báo tới lớp" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <TextBox Text="{Binding AnnouncementText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="110" Margin="0,0,0,12" />
+                <Button Content="Gửi thông báo" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Padding="20,0" Command="{Binding SendAnnouncementCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="10,0,0,0">
+              <StackPanel>
+                <TextBlock Text="Yêu cầu hỗ trợ đang mở" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <ItemsControl ItemsSource="{Binding HelpRequests}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="{DynamicResource ScreenSurfaceBrush}" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Content="Xong" Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="12,0"
+                                  Command="{Binding DataContext.ResolveHelpRequestCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                  CommandParameter="{Binding}" />
+                          <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="{Binding MachineName}" FontWeight="SemiBold" FontSize="14" />
+                            <TextBlock Text="{Binding Message}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </DockPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+        </ScrollViewer>
+
+        <!-- 10. EXAMS & QUICK OPEN (APP / WEB + NOTE) PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Exams}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="640">
+              <TextBlock Text="Mở nhanh đồng loạt &amp; Kiểm tra" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14" />
+              <TextBlock Text="1. Mở ứng dụng đồng loạt trên máy con" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <DockPanel Margin="0,0,0,14">
+                <Button DockPanel.Dock="Right" Content="Mở App" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Padding="18,0" Command="{Binding QuickOpenAppCommand}" />
+                <TextBox Text="{Binding QuickOpenAppTarget}" Style="{StaticResource ModernTextBoxStyle}" />
+              </DockPanel>
+              <TextBlock Text="2. Mở địa chỉ Website đồng loạt" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
+              <DockPanel Margin="0,0,0,14">
+                <Button DockPanel.Dock="Right" Content="Mở Web" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Padding="18,0" Command="{Binding QuickOpenWebCommand}" />
+                <TextBox Text="{Binding QuickOpenWebUrl}" Style="{StaticResource ModernTextBoxStyle}" />
+              </DockPanel>
+              <TextBlock Text="Ghi chú gửi kèm cho học sinh" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+              <TextBox Text="{Binding QuickOpenNote}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="80" />
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+
+        <!-- 11. AUDIT LOGS PAGE -->
+        <Border Style="{StaticResource CardBorderStyle}" Padding="16"
+                Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=AuditLogs}">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+              <Button DockPanel.Dock="Right" Content="Làm mới" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshAuditLogsCommand}" />
+              <TextBlock Text="Nhật ký hoạt động hệ thống" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <DataGrid ItemsSource="{Binding AuditLogs}" Style="{StaticResource ModernDataGridStyle}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Thời gian (UTC)" Binding="{Binding TimestampUtc}" Width="165" />
+                <DataGridTextColumn Header="Tài khoản" Binding="{Binding ActorUsername}" Width="130" />
+                <DataGridTextColumn Header="Hành động" Binding="{Binding Action}" Width="180" />
+                <DataGridTextColumn Header="Đối tượng" Binding="{Binding Target}" Width="130" />
+                <DataGridTextColumn Header="Chi tiết" Binding="{Binding Details}" Width="*" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+        </Border>
+
+        <!-- 12. ADMINISTRATION (TAMPER PROTECTION + OFFLINE EMERGENCY RECOVERY) PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Administration}">
+          <UniformGrid Columns="2" VerticalAlignment="Top">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="0,0,10,0">
+              <StackPanel>
+                <TextBlock Text="Chống tắt bằng Task Manager (Mật khẩu Admin)" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <CheckBox Content="Bật chế độ chống tắt ứng dụng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectionEnabled}" />
+                <CheckBox Content="Chặn mở Task Manager (tài khoản học sinh)" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperBlockTaskManager}" />
+                <CheckBox Content="Khóa quyền dừng Windows Service" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectServiceStop}" />
+                <CheckBox Content="Tự khởi chạy lại Student Tray nếu bị đóng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperAutoRelaunchTray}" Margin="0,4,0,12" />
+                <TextBlock Text="Mật khẩu Quản trị viên để thoát" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <PasswordBox x:Name="AdminTamperPasswordBox" Height="40" Padding="10,6" Margin="0,0,0,14"
+                             BorderBrush="{DynamicResource SurfaceBorderBrush}" VerticalContentAlignment="Center" />
+                <Button Content="Áp dụng chế độ bảo vệ" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanManageTamperProtection}" Click="OnApplyTamperProtectionClick" />
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" Padding="20" Margin="10,0,0,0">
+              <StackPanel>
+                <TextBlock Text="Phục hồi khẩn cấp ngoại tuyến" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12" />
+                <TextBlock Text="Mã thiết bị (DeviceId)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding RecoveryDeviceId}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,10" />
+                <TextBlock Text="Chuỗi thử thách (Challenge)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding RecoveryChallengeNonce}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,12" />
+                <Button Content="Sinh mã mở khóa khẩn cấp" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding GenerateEmergencyRecoveryCodeCommand}" Margin="0,0,0,12" />
+                <TextBox Text="{Binding GeneratedRecoveryCode, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource ModernTextBoxStyle}" FontWeight="Bold" />
+              </StackPanel>
+            </Border>
+          </UniformGrid>
+        </ScrollViewer>
+
+        <!-- 13. AUTO-UPDATE PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Updates}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="640">
+              <DockPanel Margin="0,0,0,14">
+                <Border DockPanel.Dock="Right" Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12,6">
+                  <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}">
+                    <Run Text="Phiên bản v" /><Run Text="{Binding CurrentAppVersion}" />
+                  </TextBlock>
+                </Border>
+                <TextBlock Text="Cập nhật tự động TouchTech Lab" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </DockPanel>
+
+              <TextBlock Text="Địa chỉ nguồn cập nhật (GitHub Releases hoặc Thư mục LAN)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+              <TextBox Text="{Binding UpdateFeedUrl}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,10" />
+              <CheckBox Content="Tự động kiểm tra bản mới khi mở phần mềm" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding AutoCheckUpdatesOnStartup}" Margin="0,0,0,12" />
+
+              <Border Background="{DynamicResource ScreenSurfaceBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                <StackPanel>
+                  <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <ProgressBar Value="{Binding UpdateProgressPercent}" Maximum="100" Height="6" Margin="0,10,0,0" Foreground="{DynamicResource PrimaryBrush}" />
+                </StackPanel>
+              </Border>
+
+              <StackPanel Orientation="Horizontal">
+                <Button Content="Kiểm tra bản mới" Style="{StaticResource SecondaryButtonStyle}" Padding="16,0" Margin="0,0,8,0" Command="{Binding CheckForUpdatesCommand}" />
+                <Button Content="Cập nhật máy Giáo viên" Style="{StaticResource PrimaryButtonStyle}" Padding="16,0" Margin="0,0,8,0" Command="{Binding ApplyTeacherSelfUpdateCommand}" />
+                <Button Content="Cập nhật đồng loạt máy Học sinh" Style="{StaticResource PrimaryButtonStyle}" Padding="16,0" Command="{Binding DistributeStudentUpdateCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+
+        <!-- 14. SETTINGS PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Settings}">
+          <Border Style="{StaticResource CardBorderStyle}" Padding="24" MaxWidth="680" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <StackPanel Width="600">
+              <TextBlock Text="Cài đặt hệ thống" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16" />
+              <Border Background="{DynamicResource ScreenSurfaceBrush}" CornerRadius="8" Padding="14" Margin="0,0,0,16">
+                <StackPanel>
+                  <TextBlock FontSize="14" Margin="0,3"><Run Text="Phiên bản: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding CurrentAppVersion}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock FontSize="14" Margin="0,3"><Run Text="Kết nối LAN: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding ConnectionSummary}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock FontSize="14" Margin="0,3"><Run Text="Chứng chỉ CA: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding ServerCertThumbprintShort, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                </StackPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal">
+                <Button Content="Chuyển Light / Dark Mode" Style="{StaticResource PrimaryButtonStyle}" Padding="18,0" Margin="0,0,10,0" Command="{Binding ToggleThemeCommand}" />
+                <Button Content="Thu gọn / Mở rộng thanh bên" Style="{StaticResource SecondaryButtonStyle}" Padding="18,0" Command="{Binding ToggleSidebarCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+      </Grid>
     </DockPanel>
   </Grid>
 </Window>

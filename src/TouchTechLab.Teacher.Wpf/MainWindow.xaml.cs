@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Microsoft.Win32;
 using TouchTechLab.Teacher.ViewModels;
 using TouchTechLab.Teacher.Wpf.Dialogs;
 
@@ -15,6 +17,28 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        _viewModel.TeacherUpdaterScriptReady += scriptPath =>
+        {
+            Dispatcher.Invoke(() =>
+            {
+                var dlg = new ConfirmDialog(
+                    "Sẵn sàng cập nhật TouchTech Lab",
+                    "Bản cập nhật mới đã được tải và xác thực SHA-256. Ứng dụng sẽ đóng tạm thời để cập nhật và tự mở lại (giữ nguyên toàn bộ dữ liệu).",
+                    "Cập nhật ngay",
+                    isDanger: false) { Owner = this };
+                if (dlg.ShowDialog() == true)
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "cmd.exe",
+                        Arguments = $"/c \"\"{scriptPath}\"\"",
+                        UseShellExecute = true,
+                        WindowStyle = ProcessWindowStyle.Hidden
+                    });
+                    Application.Current.Shutdown();
+                }
+            });
+        };
         Loaded += (_, _) =>
         {
             if (_viewModel.AutoCheckUpdatesOnStartup)
@@ -47,6 +71,39 @@ public partial class MainWindow : Window
         {
             _viewModel.InspectMachineCommand.Execute(_viewModel.SelectedMachine);
         }
+    }
+
+    private void OnBrowseWallpaperClick(object sender, RoutedEventArgs e)
+    {
+        var ofd = new OpenFileDialog
+        {
+            Title = "Chọn hình nền (JPG, JPEG, PNG)",
+            Filter = "Hình ảnh (*.jpg;*.jpeg;*.png)|*.jpg;*.jpeg;*.png"
+        };
+        if (ofd.ShowDialog(this) == true)
+        {
+            _viewModel.SelectedWallpaperPath = ofd.FileName;
+        }
+    }
+
+    private void OnBrowseSendFileClick(object sender, RoutedEventArgs e)
+    {
+        var ofd = new OpenFileDialog
+        {
+            Title = "Chọn tệp bất kỳ để gửi tới máy học sinh",
+            Filter = "Tất cả tệp (*.*)|*.*"
+        };
+        if (ofd.ShowDialog(this) == true)
+        {
+            _viewModel.SendFilePath = ofd.FileName;
+        }
+    }
+
+    private void OnApplyTamperProtectionClick(object sender, RoutedEventArgs e)
+    {
+        string pwd = AdminTamperPasswordBox.Password;
+        AdminTamperPasswordBox.Clear();
+        _viewModel.ApplyTamperProtectionCommand.Execute(pwd);
     }
 
     private void OnConfirmedRestartClick(object sender, RoutedEventArgs e)

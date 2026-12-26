@@ -168,12 +168,12 @@
 
   <!-- ==================== HORIZONTAL COMMAND RIBBON BUTTONS (Icon Top + Label Bottom) ==================== -->
   <Style x:Key="RibbonButtonStyle" TargetType="Button">
-    <Setter Property="Height" Value="60" />
-    <Setter Property="MinWidth" Value="64" />
-    <Setter Property="Padding" Value="10,6" />
-    <Setter Property="Margin" Value="2,0" />
+    <Setter Property="Height" Value="58" />
+    <Setter Property="MinWidth" Value="50" />
+    <Setter Property="Padding" Value="2,4" />
+    <Setter Property="Margin" Value="1,0" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
-    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontSize" Value="11.5" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     <Setter Property="Background" Value="Transparent" />
