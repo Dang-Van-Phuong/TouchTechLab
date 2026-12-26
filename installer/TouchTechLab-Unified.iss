@@ -144,6 +144,15 @@ begin
   end;
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := '';
+  Exec('taskkill.exe', '/F /IM TouchTechLab.Teacher.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/F /IM TouchTechLab.Student.Tray.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
 function GetProvisionArgs(Param: string): string;
 begin
   Result := '--provision-student' +

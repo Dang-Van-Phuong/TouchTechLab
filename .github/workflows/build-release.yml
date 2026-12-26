@@ -63,6 +63,24 @@ jobs:
         run: |
           .\installer\build-installers.ps1 -Version "${{ steps.ver.outputs.version }}"
 
+      - name: Windows Smoke Test — Verify TouchTechLab.Teacher.exe Launches Cleanly
+        shell: pwsh
+        run: |
+          $logPath = "$env:ProgramData\TouchTechLab\Teacher\startup_error.log"
+          if (Test-Path $logPath) { Remove-Item $logPath -Force }
+          $exe = Resolve-Path "dist\win-x64\Teacher\TouchTechLab.Teacher.exe"
+          $proc = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 6
+          if (Test-Path $logPath) {
+            Get-Content $logPath
+            throw "TouchTechLab.Teacher.exe wrote startup_error.log!"
+          }
+          if ($proc.HasExited) {
+            throw "TouchTechLab.Teacher.exe exited prematurely with exit code $($proc.ExitCode)!"
+          }
+          Write-Host "Smoke test PASSED: TouchTechLab.Teacher.exe stayed running cleanly (PID=$($proc.Id))." -ForegroundColor Green
+          Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+
       - name: Package Student Update ZIP & Auto-Update Manifest (SHA-256)
         shell: pwsh
         run: |
