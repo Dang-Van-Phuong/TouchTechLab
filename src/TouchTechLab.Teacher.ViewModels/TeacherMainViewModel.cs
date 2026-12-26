@@ -179,7 +179,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
     [ObservableProperty] private string _currentAppVersion = "1.1.0";
-    [ObservableProperty] private string _updateFeedUrl = @"C:\ProgramData\TouchTechLab\Updates\update-manifest.json";
+    [ObservableProperty] private string _updateFeedUrl = "https://github.com/Dang-Van-Phuong/TouchTechLab/releases/latest/download/update-manifest.json";
     [ObservableProperty] private bool _autoCheckUpdatesOnStartup = true;
     [ObservableProperty] private bool _hasUpdateAvailable;
     [ObservableProperty] private string _availableUpdateVersion = string.Empty;
