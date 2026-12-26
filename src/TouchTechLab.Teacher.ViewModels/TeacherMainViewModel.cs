@@ -177,6 +177,18 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenWebUrl = "https://";
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
+    // Auto-Update (Teacher Console + Bulk Student Agents)
+    [ObservableProperty] private string _currentAppVersion = "1.1.0";
+    [ObservableProperty] private string _updateFeedUrl = @"C:\ProgramData\TouchTechLab\Updates\update-manifest.json";
+    [ObservableProperty] private bool _autoCheckUpdatesOnStartup = true;
+    [ObservableProperty] private bool _hasUpdateAvailable;
+    [ObservableProperty] private string _availableUpdateVersion = string.Empty;
+    [ObservableProperty] private string _availableUpdateNotes = string.Empty;
+    [ObservableProperty] private string _updateStatusMessage = "Chưa kiểm tra cập nhật.";
+    [ObservableProperty] private int _updateProgressPercent;
+    [ObservableProperty] private bool _isUpdating;
+    private UpdateFeedManifest? _latestManifest;
+
     public double SidebarWidth => IsSidebarCollapsed ? 68 : 232;
     public double ThumbnailImageHeight => Math.Round((ThumbnailCardWidth - 24) * 9.0 / 16.0);
     public string ConnectionSummary => _server.IsRunning
@@ -1140,6 +1152,105 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         await _server.ConfigureScreenMonitoringAsync(CurrentSession!, targets, streamCfg);
         var res = await _server.CaptureScreenshotAsync(CurrentSession!, targets);
         ApplyResults($"Kết nối lại màn hình ({targets.Count} máy)", res);
+    }
+
+    // --- Auto-Update (Check Feed -> Self-Update Teacher -> Bulk Update Student Agents via LAN) ---
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        if (IsUpdating) return;
+        IsUpdating = true;
+        UpdateProgressPercent = 0;
+        UpdateStatusMessage = "Đang kiểm tra phiên bản mới...";
+        try
+        {
+            var svc = new UpdateFeedService(_server.Options.UpdatesDirectory);
+            var check = await svc.CheckForUpdateAsync(CurrentAppVersion, UpdateFeedUrl);
+            HasUpdateAvailable = check.UpdateAvailable;
+            AvailableUpdateVersion = check.LatestVersion;
+            AvailableUpdateNotes = check.Manifest?.ReleaseNotes ?? string.Empty;
+            _latestManifest = check.Manifest;
+            UpdateStatusMessage = check.Message;
+            StatusBanner = check.Message;
+        }
+        finally
+        {
+            IsUpdating = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApplyTeacherSelfUpdateAsync()
+    {
+        if (!EnsureLoggedIn() || _latestManifest is null || IsUpdating) return;
+        IsUpdating = true;
+        UpdateProgressPercent = 5;
+        UpdateStatusMessage = $"Đang tải bản cập nhật Giáo viên v{_latestManifest.LatestVersion}...";
+        try
+        {
+            var svc = new UpdateFeedService(_server.Options.UpdatesDirectory);
+            var progress = new Progress<int>(p => UpdateProgressPercent = p);
+            var (ok, localPath, msg) = await svc.DownloadAndVerifyPackageAsync(
+                _latestManifest.TeacherPackagePathOrUrl,
+                _latestManifest.TeacherSha256,
+                $"TouchTechLab_Teacher_{_latestManifest.LatestVersion}{Path.GetExtension(_latestManifest.TeacherPackagePathOrUrl)}",
+                progress);
+
+            if (!ok || string.IsNullOrEmpty(localPath))
+            {
+                UpdateStatusMessage = msg;
+                StatusBanner = msg;
+                return;
+            }
+
+            string scriptPath = svc.PrepareTeacherUpdaterScript(localPath, AppContext.BaseDirectory);
+            UpdateStatusMessage = $"Đã tải và xác thực v{_latestManifest.LatestVersion}. Sẵn sàng khởi chạy trình cập nhật ({Path.GetFileName(scriptPath)}).";
+            StatusBanner = UpdateStatusMessage;
+        }
+        finally
+        {
+            IsUpdating = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task DistributeStudentUpdateAsync()
+    {
+        if (!EnsureLoggedIn() || _latestManifest is null || IsUpdating) return;
+        IsUpdating = true;
+        UpdateProgressPercent = 5;
+        UpdateStatusMessage = $"Đang chuẩn bị gói cập nhật Học sinh v{_latestManifest.LatestVersion}...";
+        try
+        {
+            var svc = new UpdateFeedService(_server.Options.UpdatesDirectory);
+            var progress = new Progress<int>(p => UpdateProgressPercent = p / 2);
+            var (ok, localPath, msg) = await svc.DownloadAndVerifyPackageAsync(
+                _latestManifest.StudentPackagePathOrUrl,
+                _latestManifest.StudentSha256,
+                $"TouchTechLab_Student_{_latestManifest.LatestVersion}{Path.GetExtension(_latestManifest.StudentPackagePathOrUrl)}",
+                progress);
+
+            if (!ok || string.IsNullOrEmpty(localPath))
+            {
+                UpdateStatusMessage = msg;
+                StatusBanner = msg;
+                return;
+            }
+
+            var signedManifest = _server.PublishUpdatePackage(
+                CurrentSession!, "StudentAgent", _latestManifest.LatestVersion, localPath, _latestManifest.ReleaseNotes);
+
+            var targets = GetTargetDeviceIdsOrAllOnline();
+            UpdateStatusMessage = $"Đang phân phối bản cập nhật v{signedManifest.Version} tới {targets.Count} máy học sinh qua LAN...";
+            var results = await _server.DistributeAgentUpdateAsync(CurrentSession!, signedManifest, targets);
+            UpdateProgressPercent = 100;
+            ApplyResults($"Cập nhật tự động Học sinh v{signedManifest.Version}", results);
+            UpdateStatusMessage = StatusBanner;
+        }
+        finally
+        {
+            IsUpdating = false;
+        }
     }
 
     private bool EnsureLoggedIn()

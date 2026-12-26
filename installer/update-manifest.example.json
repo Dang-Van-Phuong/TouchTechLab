@@ -1,0 +1,9 @@
+{
+  "LatestVersion": "1.2.0",
+  "ReleaseNotes": "Cải thiện hiệu năng truyền màn hình 100 máy, bổ sung đóng băng ổ C/D và bảo vệ mật khẩu Admin.",
+  "TeacherPackagePathOrUrl": "https://github.com/<tai-khoan>/TouchTechLab/releases/download/v1.2.0/TouchTechLab-Setup.exe",
+  "TeacherSha256": "<SHA256_CUA_TOUCHTECHLAB_SETUP_EXE>",
+  "StudentPackagePathOrUrl": "https://github.com/<tai-khoan>/TouchTechLab/releases/download/v1.2.0/TouchTechLab-Student-v1.2.0.zip",
+  "StudentSha256": "<SHA256_CUA_STUDENT_ZIP>",
+  "PublishedAtUtc": "2026-12-26T00:00:00Z"
+}

@@ -150,6 +150,19 @@
             </Border>
 
             <Button Style="{StaticResource SecondaryButtonStyle}" Width="40" Padding="0" Margin="0,0,8,0"
+                    Click="OnOverflowMenuClick" ToolTip="Cập nhật tự động (Giáo viên &amp; Học sinh)">
+              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE895;" FontSize="16" />
+              <Button.ContextMenu>
+                <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
+                  <MenuItem Header="Kiểm tra bản cập nhật mới" Command="{Binding CheckForUpdatesCommand}" />
+                  <Separator />
+                  <MenuItem Header="Cập nhật máy Giáo viên (giữ dữ liệu)" Command="{Binding ApplyTeacherSelfUpdateCommand}" />
+                  <MenuItem Header="Cập nhật đồng loạt tất cả máy Học sinh (LAN)" Command="{Binding DistributeStudentUpdateCommand}" />
+                </ContextMenu>
+              </Button.ContextMenu>
+            </Button>
+
+            <Button Style="{StaticResource SecondaryButtonStyle}" Width="40" Padding="0" Margin="0,0,8,0"
                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static enums:NavigationSection.Settings}" ToolTip="Cài đặt">
               <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE713;" FontSize="16" />
             </Button>

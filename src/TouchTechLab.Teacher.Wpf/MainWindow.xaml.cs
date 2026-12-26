@@ -15,6 +15,13 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        Loaded += (_, _) =>
+        {
+            if (_viewModel.AutoCheckUpdatesOnStartup)
+            {
+                _viewModel.CheckForUpdatesCommand.Execute(null);
+            }
+        };
     }
 
     private void OnOverflowMenuClick(object sender, RoutedEventArgs e)

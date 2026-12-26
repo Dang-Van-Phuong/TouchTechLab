@@ -291,6 +291,54 @@ public sealed class CoreAndSecurityTests
         Assert.True((techPerms & Permission.ManageTamperProtection) != 0);
         Assert.True((adminPerms & Permission.ManageTamperProtection) != 0);
     }
+
+    [Fact]
+    public async Task UpdateFeedService_ChecksSemVer_VerifiesSha256_AndRejectsTamperedPackage()
+    {
+        Assert.True(UpdateFeedService.IsNewerVersion("1.1.0", "1.2.0"));
+        Assert.True(UpdateFeedService.IsNewerVersion("1.9.9", "2.0.0"));
+        Assert.False(UpdateFeedService.IsNewerVersion("1.2.0", "1.2.0"));
+        Assert.False(UpdateFeedService.IsNewerVersion("1.2.0", "1.1.9"));
+
+        string tempDir = Path.Combine(Path.GetTempPath(), "ttl_upd_feed_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string pkgFile = Path.Combine(tempDir, "TouchTechLab-Setup.exe");
+            await File.WriteAllTextAsync(pkgFile, "fake-signed-installer-payload-v1.2.0");
+            string validSha = PackageIntegrity.ComputeFileSha256(pkgFile);
+
+            var manifest = new UpdateFeedManifest
+            {
+                LatestVersion = "1.2.0",
+                ReleaseNotes = "Cập nhật tự động v1.2.0",
+                TeacherPackagePathOrUrl = pkgFile,
+                TeacherSha256 = validSha
+            };
+            string manifestPath = Path.Combine(tempDir, "update-manifest.json");
+            await File.WriteAllTextAsync(manifestPath, System.Text.Json.JsonSerializer.Serialize(manifest));
+
+            var svc = new UpdateFeedService(Path.Combine(tempDir, "Updates"));
+            var check = await svc.CheckForUpdateAsync("1.1.0", manifestPath);
+            Assert.True(check.Succeeded);
+            Assert.True(check.UpdateAvailable);
+            Assert.Equal("1.2.0", check.LatestVersion);
+
+            var okRes = await svc.DownloadAndVerifyPackageAsync(pkgFile, validSha, "teacher_1.2.0.exe");
+            Assert.True(okRes.Succeeded);
+            Assert.NotNull(okRes.LocalFilePath);
+
+            string script = svc.PrepareTeacherUpdaterScript(okRes.LocalFilePath!, tempDir);
+            Assert.True(File.Exists(script));
+
+            var badRes = await svc.DownloadAndVerifyPackageAsync(pkgFile, "0000000000000000000000000000000000000000000000000000000000000000", "bad.exe");
+            Assert.False(badRes.Succeeded);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
 }
 
 internal sealed class SyncDisposableWrapper<T>(T instance) : IDisposable where T : IAsyncDisposable
