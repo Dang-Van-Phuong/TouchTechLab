@@ -200,9 +200,9 @@ public sealed class CoreAndSecurityTests
             using var server = new TeacherServer(new ServerOptions { TcpPort = 0, EnableDiscoveryBeacon = false, DataDirectory = tempDir }, db).AsDisposable();
             var vm = new TeacherMainViewModel(server.Instance);
 
-            Assert.Equal(19, vm.NavigationItems.Count);
+            Assert.Equal(20, vm.NavigationItems.Count);
             Assert.Equal(5, vm.NavigationGroups.Count);
-            Assert.Equal(19, vm.NavigationGroups.Sum(g => g.Items.Count));
+            Assert.Equal(20, vm.NavigationGroups.Sum(g => g.Items.Count));
 
             Assert.Equal(232, vm.SidebarWidth);
             vm.ToggleSidebarCommand.Execute(null);

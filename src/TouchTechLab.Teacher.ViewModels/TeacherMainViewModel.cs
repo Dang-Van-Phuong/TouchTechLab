@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.2.3";
+    [ObservableProperty] private string _currentAppVersion = "1.2.4";
     [ObservableProperty] private string _updateFeedUrl = "https://github.com/Dang-Van-Phuong/TouchTechLab/releases/latest/download/update-manifest.json";
     [ObservableProperty] private bool _autoCheckUpdatesOnStartup = true;
     [ObservableProperty] private bool _hasUpdateAvailable;
@@ -307,7 +307,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
                 (NavigationSection.AuditLogs, "Nhật ký", "\uE81C"),
                 (NavigationSection.Administration, "Quản trị", "\uEA18"),
                 (NavigationSection.Updates, "Cập nhật", "\uE895"),
-                (NavigationSection.Settings, "Cài đặt", "\uE713")
+                (NavigationSection.Settings, "Cài đặt", "\uE713"),
+                (NavigationSection.UserGuide, "Hướng dẫn sử dụng", "\uE897")
             })
         };
 

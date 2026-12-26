@@ -903,6 +903,72 @@
             </StackPanel>
           </Border>
         </ScrollViewer>
+
+        <!-- 15. USER GUIDE PAGE -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=UserGuide}">
+          <StackPanel MaxWidth="1180" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="8,16">
+            <Border Background="{DynamicResource PrimarySoftBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
+                    CornerRadius="10" Padding="18,12" Margin="0,0,0,16">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center">
+                  <Run Text="Máy chủ LAN: " /><Run Text="{Binding ConnectionSummary, Mode=OneWay}" />
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE897;" FontSize="18" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                  <TextBlock Text="Hướng dẫn sử dụng TouchTech Lab" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <UniformGrid Columns="2">
+              <!-- Cột 1: Máy Giáo viên -->
+              <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="0,0,12,0">
+                <StackPanel>
+                  <TextBlock Text="1. Sử dụng máy Giáo viên (Máy chủ)" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,14" />
+
+                  <TextBlock Text="Bước 1 — Khởi động &amp; Kiểm tra mạng LAN" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Mở TouchTech Lab trên máy giáo viên. Phần mềm tự động mở cổng kết nối LAN (TCP 48700 / UDP 48701) mà không cần Internet." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                  <TextBlock Text="Bước 2 — Chọn máy học sinh" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Bấm trực tiếp vào từng thẻ màn hình (hoặc giữ Ctrl / bấm 'Chọn tất cả') để chọn 1 máy, nhiều máy hoặc cả phòng." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                  <TextBlock Text="Bước 3 — Điều khiển nhanh trên thanh công cụ" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Khóa / Mở khóa: Khóa chuột &amp; bàn phím ngay lập tức (chỉ mở khi giáo viên bấm Mở khóa, không tự mở theo giờ).&#x0a;• Trình chiếu: Phát màn hình giáo viên xuống cả lớp, hoặc chọn 1 máy học sinh để chiếu cho cả lớp xem.&#x0a;• Điều khiển / Multi-Control: Thao tác trực tiếp trên 1 máy con hoặc đồng bộ chuột &amp; phím sang tất cả máy đang chọn.&#x0a;• Internet &amp; C/D &amp; Băng: Đóng/mở Internet (luôn giữ LAN), chặn cài đặt ổ C/D hoặc đóng băng ổ đĩa.&#x0a;• Gửi/Thu file &amp; Mở nhanh: Gửi bài vào Desktop/Documents, thu bài qua thư mục liên kết, mở đồng loạt App/Web.&#x0a;• Kết nối lại &amp; Nguồn: Làm mới màn hình bị đen, bật (WOL), tắt hoặc khởi động lại hàng loạt." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,12" />
+
+                  <TextBlock Text="Bước 4 — Cập nhật phần mềm" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Bấm nút phiên bản (v1.x) ở góc trên phải hoặc vào tab Cập nhật để kiểm tra và nâng cấp máy Giáo viên &amp; toàn bộ máy Học sinh." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <!-- Cột 2: Kết nối máy Học sinh -->
+              <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="12,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="2. Kết nối máy Học sinh (Máy con) tới Máy chủ" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,0,14" />
+
+                  <TextBlock Text="Điều kiện mạng" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Máy Giáo viên và các máy Học sinh phải nối chung 1 mạng LAN (cùng Switch/Router hoặc cùng Wi-Fi nội bộ). Không cần Internet." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                  <TextBlock Text="Bước 1 — Chạy bộ cài trên máy Học sinh" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Chạy tệp TouchTechLab-Setup.exe (với quyền Administrator) → chọn chế độ cài đặt: Máy Học sinh (Student Agent)." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                  <TextBlock Text="Bước 2 — Nhập IP máy Giáo viên &amp; Mật khẩu bảo vệ" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Địa chỉ IP Máy chủ: Nhập IP LAN của máy Giáo viên (xem tại dòng màu đỏ phía trên hoặc trong tab Cài đặt).&#x0a;• Cổng mặc định: 48700 (giữ nguyên).&#x0a;• Mật khẩu Quản trị viên: Đặt mật khẩu để học sinh không thể tự tắt ứng dụng bằng Task Manager." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,12" />
+
+                  <TextBlock Text="Bước 3 — Tự động kết nối &amp; Giám sát" FontSize="14.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                  <TextBlock Text="• Sau khi cài xong, Student Service tự khởi động cùng Windows và tự động kết nối tới máy Giáo viên.&#x0a;• Màn hình máy Học sinh sẽ tự xuất hiện trên lưới Giám sát. Nếu rớt mạng tạm thời, máy con tự kết nối lại." FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,12" />
+
+                  <Border Background="{DynamicResource ScreenSurfaceBrush}" CornerRadius="8" Padding="12">
+                    <StackPanel>
+                      <TextBlock Text="Mẹo khắc phục nhanh nếu không thấy máy con:" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,4" />
+                      <TextBlock Text="• Kiểm tra 2 máy có cùng dải IP (ví dụ 192.168.1.x) và ping được nhau không.&#x0a;• Đảm bảo Windows Firewall trên máy Giáo viên cho phép cổng TCP 48700 và UDP 48701." FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" />
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+          </StackPanel>
+        </ScrollViewer>
       </Grid>
     </DockPanel>
   </Grid>

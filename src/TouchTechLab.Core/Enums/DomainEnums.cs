@@ -163,5 +163,6 @@ public enum NavigationSection
     AuditLogs = 15,
     Administration = 16,
     Updates = 17,
-    Settings = 18
+    Settings = 18,
+    UserGuide = 19
 }
