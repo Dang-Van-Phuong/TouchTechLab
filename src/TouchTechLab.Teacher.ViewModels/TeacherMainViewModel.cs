@@ -178,9 +178,43 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.3.0";
+    [ObservableProperty] private string _currentAppVersion = "1.3.1";
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _updateFeedUrl = "https://github.com/Dang-Van-Phuong/TouchTechLab/releases/latest/download/update-manifest.json";
+
+    // Exam Paper PDF Builder (Đề thi Tin học chuẩn A4)
+    [ObservableProperty] private string _examOrgLine1 = "SỞ GIÁO DỤC VÀ ĐÀO TẠO";
+    [ObservableProperty] private string _examOrgLine2 = "TỈNH AN GIANG";
+    [ObservableProperty] private string _examPaperType = "ĐỀ THI CHÍNH THỨC";
+    [ObservableProperty] private string _examTitleLine1 = "KỲ THI CHỌN HỌC SINH GIỎI CẤP TỈNH THPT";
+    [ObservableProperty] private string _examTitleLine2 = "NĂM HỌC 2025 – 2026";
+    [ObservableProperty] private string _examSubject = "TIN HỌC";
+    [ObservableProperty] private string _examDuration = "180 phút (không kể thời gian giao đề)";
+    [ObservableProperty] private string _examDate = "13/3/2026";
+    [ObservableProperty] private string _examPageNote = "(Đề thi có 03 trang, gồm 03 bài)";
+    [ObservableProperty] private string _examGeneralNotes = "Dấu * được thay thế bởi PAS hoặc CPP hoặc PY tương ứng với ngôn ngữ lập trình Pascal hoặc C++ hoặc Python.\nMỗi bài gồm nhiều subtask, mỗi subtask bao gồm nhiều test đơn, điểm của thí sinh được tính theo từng test đơn.";
+    [ObservableProperty] private ExamPaperProblemViewModel? _selectedExamProblem;
+    public ObservableCollection<ExamPaperProblemViewModel> ExamProblems { get; } = new()
+    {
+        new ExamPaperProblemViewModel
+        {
+            Index = 1, Title = "BIẾN ĐỔI", SubmitFile = "BIENDOI.*", InputFile = "BIENDOI.INP", OutputFile = "BIENDOI.OUT",
+            TimeLimit = "1 giây", MemoryLimit = "1024 MB", Points = "6",
+            Statement = "Cho dãy số nguyên A gồm N phần tử A1, A2, ..., AN.\nYêu cầu: Thực hiện biến đổi dãy A theo các yêu cầu sau:"
+        },
+        new ExamPaperProblemViewModel
+        {
+            Index = 2, Title = "SỐ ĐẸP", SubmitFile = "SODEP.*", InputFile = "SODEP.INP", OutputFile = "SODEP.OUT",
+            TimeLimit = "1 giây", MemoryLimit = "1024 MB", Points = "7",
+            Statement = "Một số nguyên dương được gọi là số đẹp nếu thỏa mãn điều kiện cho trước.\nYêu cầu: Đếm số lượng số đẹp trong đoạn [L, R]."
+        },
+        new ExamPaperProblemViewModel
+        {
+            Index = 3, Title = "DÃY CON", SubmitFile = "DAYCON.*", InputFile = "DAYCON.INP", OutputFile = "DAYCON.OUT",
+            TimeLimit = "1 giây", MemoryLimit = "1024 MB", Points = "7",
+            Statement = "Cho dãy số nguyên gồm N phần tử.\nYêu cầu: Tìm dãy con liên tiếp có tổng lớn nhất thỏa mãn điều kiện."
+        }
+    };
     [ObservableProperty] private bool _autoCheckUpdatesOnStartup = true;
     [ObservableProperty] private bool _hasUpdateAvailable;
     [ObservableProperty] private string _availableUpdateVersion = string.Empty;
@@ -1280,6 +1314,139 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         TeacherRoomName = normalized;
         _server.RoomName = normalized;
         StatusBanner = $"Đã lưu tên phòng máy: {normalized}. Máy học sinh chỉ cần nhập đúng tên phòng này để tự động kết nối.";
+    }
+
+    [RelayCommand]
+    private void AddExamProblem()
+    {
+        int next = ExamProblems.Count + 1;
+        var item = new ExamPaperProblemViewModel
+        {
+            Index = next,
+            Title = $"BÀI {next}",
+            SubmitFile = $"BAI{next}.*",
+            InputFile = $"BAI{next}.INP",
+            OutputFile = $"BAI{next}.OUT",
+            TimeLimit = "1 giây",
+            MemoryLimit = "1024 MB",
+            Points = "5",
+            Statement = "Nhập đề bài và yêu cầu tại đây..."
+        };
+        ExamProblems.Add(item);
+        SelectedExamProblem = item;
+    }
+
+    [RelayCommand]
+    private void RemoveExamProblem(ExamPaperProblemViewModel? problem)
+    {
+        var target = problem ?? SelectedExamProblem;
+        if (target is null || ExamProblems.Count <= 1) return;
+        ExamProblems.Remove(target);
+        for (int i = 0; i < ExamProblems.Count; i++)
+            ExamProblems[i].Index = i + 1;
+        SelectedExamProblem = ExamProblems.FirstOrDefault();
+    }
+
+    public string BuildExamPaperHtml()
+    {
+        static string Esc(string? s) => System.Net.WebUtility.HtmlEncode(s ?? string.Empty);
+
+        var rows = new System.Text.StringBuilder();
+        var bodies = new System.Text.StringBuilder();
+        foreach (var p in ExamProblems)
+        {
+            rows.AppendLine($@"<tr>
+              <td class='c b'>{p.Index}</td>
+              <td class='b'>{Esc(p.Title)}</td>
+              <td class='b'>{Esc(p.SubmitFile)}</td>
+              <td class='b'>{Esc(p.InputFile)}</td>
+              <td class='b'>{Esc(p.OutputFile)}</td>
+              <td class='c b'>{Esc(p.TimeLimit)}</td>
+              <td class='c b'>{Esc(p.MemoryLimit)}</td>
+              <td class='c b'>{Esc(p.Points)}</td>
+            </tr>");
+
+            string stmtHtml = Esc(p.Statement).Replace("\r\n", "\n").Replace("\n", "<br/>");
+            bodies.AppendLine($@"<div class='prob'>
+              <div class='prob-title'>Bài {p.Index}. {Esc(p.Title)} ({Esc(p.Points)},0 điểm)</div>
+              <div class='prob-body'>{stmtHtml}</div>
+            </div>");
+        }
+
+        var notes = new System.Text.StringBuilder();
+        foreach (var line in (ExamGeneralNotes ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            notes.AppendLine($"<li>{Esc(line.Trim())}</li>");
+        }
+
+        return $@"<!DOCTYPE html>
+<html lang='vi'>
+<head>
+<meta charset='utf-8'/>
+<title>{Esc(ExamTitleLine1)} - {Esc(ExamSubject)}</title>
+<style>
+  @page {{ size: A4; margin: 18mm 18mm 18mm 20mm; }}
+  body {{ font-family: 'Times New Roman', Times, serif; font-size: 13pt; color: #000; background: #fff; margin: 0; padding: 24px; line-height: 1.4; }}
+  .page {{ max-width: 794px; margin: 0 auto; }}
+  .hdr {{ display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }}
+  .hdr-left {{ width: 42%; text-align: center; }}
+  .hdr-right {{ width: 55%; text-align: center; }}
+  .bold {{ font-weight: bold; }}
+  .rule {{ width: 110px; height: 1px; background: #000; margin: 6px auto 14px auto; }}
+  .meta {{ text-align: left; display: inline-block; margin-top: 2px; }}
+  .italic {{ font-style: italic; }}
+  h2 {{ text-align: center; font-size: 13.5pt; margin: 16px 0 8px 0; text-transform: uppercase; }}
+  table {{ width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12pt; }}
+  th, td {{ border: 1px solid #000; padding: 5px 6px; }}
+  th {{ font-weight: bold; text-align: center; }}
+  td.c {{ text-align: center; }}
+  td.b {{ font-weight: bold; }}
+  ul.notes {{ margin: 6px 0 12px 20px; padding: 0; }}
+  ul.notes li {{ margin-bottom: 4px; }}
+  .intro {{ font-style: italic; margin: 10px 0 6px 0; }}
+  .prob {{ margin-bottom: 14px; }}
+  .prob-title {{ font-weight: bold; margin-bottom: 4px; }}
+  .prob-body {{ text-indent: 24px; text-align: justify; }}
+  .print-bar {{ text-align: right; margin-bottom: 12px; }}
+  .print-btn {{ background: #9B3F26; color: #fff; border: none; border-radius: 6px; padding: 8px 16px; font-family: 'Segoe UI', sans-serif; font-size: 14px; cursor: pointer; }}
+  @media print {{ .print-bar {{ display: none; }} body {{ padding: 0; }} }}
+</style>
+</head>
+<body>
+<div class='page'>
+  <div class='print-bar'><button class='print-btn' onclick='window.print()'>In / Lưu thành file PDF</button></div>
+  <div class='hdr'>
+    <div class='hdr-left'>
+      <div class='bold'>{Esc(ExamOrgLine1)}</div>
+      <div class='bold'>{Esc(ExamOrgLine2)}</div>
+      <div class='rule'></div>
+      <div class='bold'>{Esc(ExamPaperType)}</div>
+    </div>
+    <div class='hdr-right'>
+      <div class='bold'>{Esc(ExamTitleLine1)}</div>
+      <div class='bold'>{Esc(ExamTitleLine2)}</div>
+      <div class='rule'></div>
+      <div class='meta'>
+        <div>Môn: <span class='bold'>{Esc(ExamSubject)}</span></div>
+        <div>Thời gian: <span class='bold'>{Esc(ExamDuration)}</span></div>
+        <div>Ngày thi: <span class='bold'>{Esc(ExamDate)}</span></div>
+        <div class='italic'>{Esc(ExamPageNote)}</div>
+      </div>
+    </div>
+  </div>
+  <h2>TỔNG QUAN NGÀY THI</h2>
+  <table>
+    <thead>
+      <tr><th>Bài</th><th>Tiêu đề</th><th>File nộp</th><th>File dữ liệu</th><th>File kết quả</th><th>Thời gian</th><th>Bộ nhớ</th><th>Điểm</th></tr>
+    </thead>
+    <tbody>{rows}</tbody>
+  </table>
+  <ul class='notes'>{notes}</ul>
+  <div class='intro'>Hãy lập trình giải các bài toán sau:</div>
+  {bodies}
+</div>
+</body>
+</html>";
     }
 
     private bool EnsureLoggedIn()

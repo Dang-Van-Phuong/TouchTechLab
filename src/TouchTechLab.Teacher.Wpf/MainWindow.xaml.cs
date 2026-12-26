@@ -181,4 +181,28 @@ public partial class MainWindow : Window
             _viewModel.ApplyDriveFreezeCommand.Execute(null);
         }
     }
+
+    private void OnExportExamPdfClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string outDir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TouchTechLab", "ExamPapers");
+            System.IO.Directory.CreateDirectory(outDir);
+            string filePath = System.IO.Path.Combine(outDir, $"DeThi_{DateTime.Now:yyyyMMdd_HHmmss}.html");
+            System.IO.File.WriteAllText(filePath, _viewModel.BuildExamPaperHtml(), System.Text.Encoding.UTF8);
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = filePath,
+                UseShellExecute = true
+            });
+            _viewModel.StatusBanner = $"Đã xuất đề thi chuẩn A4 ({System.IO.Path.GetFileName(filePath)}). Bấm 'In / Lưu thành file PDF' để lưu PDF.";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Không thể xuất đề thi: {ex.Message}", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 }

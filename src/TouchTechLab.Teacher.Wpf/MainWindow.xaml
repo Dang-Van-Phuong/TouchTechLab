@@ -760,27 +760,208 @@
           </UniformGrid>
         </ScrollViewer>
 
-        <!-- 10. EXAMS & QUICK OPEN (APP / WEB + NOTE) PAGE -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto"
-                      Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Exams}">
-          <Border Style="{StaticResource CardBorderStyle}" Padding="28" Width="780" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,16">
-            <StackPanel>
-              <TextBlock Text="Mở nhanh đồng loạt &amp; Kiểm tra" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16" />
-              <TextBlock Text="1. Mở ứng dụng đồng loạt trên máy con" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
-              <DockPanel Margin="0,0,0,16">
-                <Button DockPanel.Dock="Right" Content="Mở App" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Padding="18,0" Command="{Binding QuickOpenAppCommand}" />
-                <TextBox Text="{Binding QuickOpenAppTarget}" Style="{StaticResource ModernTextBoxStyle}" />
-              </DockPanel>
-              <TextBlock Text="2. Mở địa chỉ Website đồng loạt" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
-              <DockPanel Margin="0,0,0,16">
-                <Button DockPanel.Dock="Right" Content="Mở Web" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Padding="18,0" Command="{Binding QuickOpenWebCommand}" />
-                <TextBox Text="{Binding QuickOpenWebUrl}" Style="{StaticResource ModernTextBoxStyle}" />
-              </DockPanel>
-              <TextBlock Text="Ghi chú gửi kèm cho học sinh" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-              <TextBox Text="{Binding QuickOpenNote}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="90" />
-            </StackPanel>
+        <!-- 10. EXAMS — SOẠN & XEM ĐỀ THI PDF CHUẨN A4 -->
+        <Grid Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Exams}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="460" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+
+          <!-- Cột trái: Các ô cho giáo viên nhập đề thi -->
+          <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="20">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,14">
+                  <Button DockPanel.Dock="Right" Content="Xem &amp; Xuất PDF" Style="{StaticResource PrimaryButtonStyle}" Height="36" Padding="14,0" Click="OnExportExamPdfClick" />
+                  <TextBlock Text="Soạn đề thi chuẩn PDF" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <TextBlock Text="Đơn vị / Sở GD&amp;ĐT (2 dòng)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ExamOrgLine1, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,6" />
+                <TextBox Text="{Binding ExamOrgLine2, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,10" />
+
+                <TextBlock Text="Loại đề thi" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ExamPaperType, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,10" />
+
+                <TextBlock Text="Tên kỳ thi &amp; Năm học" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ExamTitleLine1, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,6" />
+                <TextBox Text="{Binding ExamTitleLine2, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,10" />
+
+                <UniformGrid Columns="2" Margin="0,0,0,10">
+                  <StackPanel Margin="0,0,6,0">
+                    <TextBlock Text="Môn thi" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding ExamSubject, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" />
+                  </StackPanel>
+                  <StackPanel Margin="6,0,0,0">
+                    <TextBlock Text="Ngày thi" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding ExamDate, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" />
+                  </StackPanel>
+                </UniformGrid>
+
+                <TextBlock Text="Thời gian làm bài" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ExamDuration, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,10" />
+
+                <TextBlock Text="Ghi chú số trang / số bài" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ExamPageNote, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,14" />
+
+                <DockPanel Margin="0,0,0,8">
+                  <Button DockPanel.Dock="Right" Content="+ Thêm bài" Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="12,0" Command="{Binding AddExamProblemCommand}" />
+                  <TextBlock Text="Danh sách bài thi (Tổng quan ngày thi)" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <ItemsControl ItemsSource="{Binding ExamProblems}" Margin="0,0,0,12">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Background="{DynamicResource ScreenSurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,8">
+                        <StackPanel>
+                          <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="Xóa" Style="{StaticResource SecondaryButtonStyle}" Height="28" Padding="10,0" FontSize="12"
+                                    Command="{Binding DataContext.RemoveExamProblemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                            <TextBlock FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center">
+                              <Run Text="Bài " /><Run Text="{Binding Index, Mode=OneWay}" />
+                            </TextBlock>
+                          </DockPanel>
+                          <UniformGrid Columns="2" Margin="0,0,0,6">
+                            <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" MinHeight="34" Padding="8,4" Margin="0,0,4,0" ToolTip="Tiêu đề bài" />
+                            <TextBox Text="{Binding Points, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" MinHeight="34" Padding="8,4" Margin="4,0,0,0" ToolTip="Điểm" />
+                          </UniformGrid>
+                          <UniformGrid Columns="3" Margin="0,0,0,6">
+                            <TextBox Text="{Binding SubmitFile, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" MinHeight="34" Padding="6,4" Margin="0,0,3,0" ToolTip="File nộp" />
+                            <TextBox Text="{Binding InputFile, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" MinHeight="34" Padding="6,4" Margin="3,0,3,0" ToolTip="File dữ liệu" />
+                            <TextBox Text="{Binding OutputFile, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" MinHeight="34" Padding="6,4" Margin="3,0,0,0" ToolTip="File kết quả" />
+                          </UniformGrid>
+                          <UniformGrid Columns="2" Margin="0,0,0,6">
+                            <TextBox Text="{Binding TimeLimit, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" MinHeight="34" Padding="8,4" Margin="0,0,4,0" ToolTip="Thời gian chạy" />
+                            <TextBox Text="{Binding MemoryLimit, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" MinHeight="34" Padding="8,4" Margin="4,0,0,0" ToolTip="Bộ nhớ" />
+                          </UniformGrid>
+                          <TextBox Text="{Binding Statement, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap" Height="64" Padding="8,6" ToolTip="Nội dung đề bài" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Ghi chú chung dưới bảng (mỗi dòng 1 gạch đầu dòng)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                <TextBox Text="{Binding ExamGeneralNotes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap" Height="74" Margin="0,0,0,12" />
+              </StackPanel>
+            </ScrollViewer>
           </Border>
-        </ScrollViewer>
+
+          <!-- Cột phải: Xem trước trực tiếp trang A4 chuẩn PDF (Times New Roman) -->
+          <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="16" Background="{DynamicResource ScreenSurfaceBrush}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <Border Background="#FFFFFF" BorderBrush="#D6D3CD" BorderThickness="1" MaxWidth="820" HorizontalAlignment="Center" Padding="44,38" Margin="0,4">
+                <Border.Effect>
+                  <DropShadowEffect Color="#292524" BlurRadius="16" ShadowDepth="3" Direction="270" Opacity="0.10" />
+                </Border.Effect>
+                <StackPanel TextElement.FontFamily="Times New Roman" TextElement.Foreground="#000000" TextElement.FontSize="15">
+                  <!-- Header 2 cột chuẩn đề thi -->
+                  <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="42*" />
+                      <ColumnDefinition Width="58*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                      <TextBlock Text="{Binding ExamOrgLine1}" FontWeight="Bold" TextAlignment="Center" />
+                      <TextBlock Text="{Binding ExamOrgLine2}" FontWeight="Bold" TextAlignment="Center" />
+                      <Border Height="1" Width="110" Background="#000000" Margin="0,6,0,14" />
+                      <TextBlock Text="{Binding ExamPaperType}" FontWeight="Bold" TextAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                      <TextBlock Text="{Binding ExamTitleLine1}" FontWeight="Bold" TextAlignment="Center" />
+                      <TextBlock Text="{Binding ExamTitleLine2}" FontWeight="Bold" TextAlignment="Center" />
+                      <Border Height="1" Width="110" Background="#000000" Margin="0,6,0,10" />
+                      <StackPanel HorizontalAlignment="Left">
+                        <TextBlock><Run Text="Môn: " /><Run Text="{Binding ExamSubject, Mode=OneWay}" FontWeight="Bold" /></TextBlock>
+                        <TextBlock><Run Text="Thời gian: " /><Run Text="{Binding ExamDuration, Mode=OneWay}" FontWeight="Bold" /></TextBlock>
+                        <TextBlock><Run Text="Ngày thi: " /><Run Text="{Binding ExamDate, Mode=OneWay}" FontWeight="Bold" /></TextBlock>
+                        <TextBlock Text="{Binding ExamPageNote}" FontStyle="Italic" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+
+                  <!-- TỔNG QUAN NGÀY THI -->
+                  <TextBlock Text="TỔNG QUAN NGÀY THI" FontWeight="Bold" FontSize="15.5" HorizontalAlignment="Center" Margin="0,8,0,10" />
+
+                  <Border BorderBrush="#000000" BorderThickness="1,1,0,0" Margin="0,0,0,10">
+                    <StackPanel>
+                      <!-- Table Header -->
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="42" />
+                          <ColumnDefinition Width="1.2*" />
+                          <ColumnDefinition Width="1.2*" />
+                          <ColumnDefinition Width="1.3*" />
+                          <ColumnDefinition Width="1.3*" />
+                          <ColumnDefinition Width="72" />
+                          <ColumnDefinition Width="82" />
+                          <ColumnDefinition Width="52" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="Bài" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                        <Border Grid.Column="1" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="Tiêu đề" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                        <Border Grid.Column="2" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="File nộp" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                        <Border Grid.Column="3" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="File dữ liệu" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                        <Border Grid.Column="4" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="File kết quả" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                        <Border Grid.Column="5" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="Thời gian" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                        <Border Grid.Column="6" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="Bộ nhớ" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                        <Border Grid.Column="7" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="Điểm" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                      </Grid>
+
+                      <!-- Table Rows -->
+                      <ItemsControl ItemsSource="{Binding ExamProblems}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid>
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="42" />
+                                <ColumnDefinition Width="1.2*" />
+                                <ColumnDefinition Width="1.2*" />
+                                <ColumnDefinition Width="1.3*" />
+                                <ColumnDefinition Width="1.3*" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="82" />
+                                <ColumnDefinition Width="52" />
+                              </Grid.ColumnDefinitions>
+                              <Border Grid.Column="0" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="{Binding Index}" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                              <Border Grid.Column="1" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="5,5"><TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" /></Border>
+                              <Border Grid.Column="2" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="5,5"><TextBlock Text="{Binding SubmitFile}" FontWeight="Bold" FontSize="14" /></Border>
+                              <Border Grid.Column="3" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="5,5"><TextBlock Text="{Binding InputFile}" FontWeight="Bold" FontSize="14" /></Border>
+                              <Border Grid.Column="4" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="5,5"><TextBlock Text="{Binding OutputFile}" FontWeight="Bold" FontSize="14" /></Border>
+                              <Border Grid.Column="5" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="{Binding TimeLimit}" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                              <Border Grid.Column="6" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="{Binding MemoryLimit}" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                              <Border Grid.Column="7" BorderBrush="#000000" BorderThickness="0,0,1,1" Padding="4,5"><TextBlock Text="{Binding Points}" FontWeight="Bold" TextAlignment="Center" FontSize="14" /></Border>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
+
+                  <!-- Ghi chú chung -->
+                  <TextBlock Text="{Binding ExamGeneralNotes}" TextWrapping="Wrap" Margin="14,0,0,12" LineHeight="22" />
+
+                  <TextBlock Text="Hãy lập trình giải các bài toán sau:" FontStyle="Italic" Margin="0,4,0,8" />
+
+                  <!-- Nội dung từng bài -->
+                  <ItemsControl ItemsSource="{Binding ExamProblems}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel Margin="0,0,0,14">
+                          <TextBlock Text="{Binding FormattedHeading}" FontWeight="Bold" Margin="0,0,0,4" />
+                          <TextBlock Text="{Binding Statement}" TextWrapping="Wrap" Margin="20,0,0,0" LineHeight="22" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </ScrollViewer>
+          </Border>
+        </Grid>
 
         <!-- 11. AUDIT LOGS PAGE -->
         <Border Style="{StaticResource CardBorderStyle}" Padding="20"
