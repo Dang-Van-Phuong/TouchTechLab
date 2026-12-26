@@ -79,7 +79,7 @@ end;
 
 procedure InitializeWizard;
 begin
-  ModePage := CreateInputOptionWizardPage(wpWelcome,
+  ModePage := CreateInputOptionPage(wpWelcome,
     'Chọn chế độ cài đặt TouchTech Lab',
     'Chọn vai trò của máy tính này trong phòng máy mạng LAN.',
     'Một bộ cài duy nhất hỗ trợ cả Máy Giáo viên và Máy Học sinh:',

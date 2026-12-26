@@ -22,6 +22,7 @@ dotnet publish "$RepoRoot\src\TouchTechLab.Student.Tray\TouchTechLab.Student.Tra
 
 if (Test-Path $InnoCompiler) {
     & $InnoCompiler "/DAppVersion=$Version" "$PSScriptRoot\TouchTechLab-Unified.iss"
+    if ($LASTEXITCODE -ne 0) { throw "ISCC.exe failed with exit code $LASTEXITCODE" }
     Write-Host "Unified installer TouchTechLab-Setup.exe built successfully in $RepoRoot\dist\installers" -ForegroundColor Green
 } else {
     Write-Warning "Inno Setup 6 (ISCC.exe) not found at $InnoCompiler. Self-contained binaries are ready in dist\win-x64\."
