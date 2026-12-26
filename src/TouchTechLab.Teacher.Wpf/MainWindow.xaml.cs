@@ -57,6 +57,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnOpenUpdatesClick(object sender, RoutedEventArgs e)
+    {
+        _viewModel.NavigateCommand.Execute(TouchTechLab.Core.Enums.NavigationSection.Updates);
+        _viewModel.CheckForUpdatesCommand.Execute(null);
+    }
+
     private void OnMachineCardClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement fe && fe.DataContext is StudentMachineItemViewModel machine)
