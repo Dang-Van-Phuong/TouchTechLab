@@ -156,7 +156,7 @@
               <StackPanel Orientation="Horizontal">
                 <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE896;" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
                 <TextBlock VerticalAlignment="Center">
-                  <Run Text="Cập nhật v" /><Run Text="{Binding AvailableUpdateVersion}" />
+                  <Run Text="Cập nhật v" /><Run Text="{Binding AvailableUpdateVersion, Mode=OneWay}" />
                 </TextBlock>
               </StackPanel>
             </Button>
@@ -166,7 +166,7 @@
               <StackPanel Orientation="Horizontal">
                 <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE895;" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
                 <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center">
-                  <Run Text="v" /><Run Text="{Binding CurrentAppVersion}" />
+                  <Run Text="v" /><Run Text="{Binding CurrentAppVersion, Mode=OneWay}" />
                 </TextBlock>
               </StackPanel>
             </Button>
@@ -842,7 +842,7 @@
               <DockPanel Margin="0,0,0,14">
                 <Border DockPanel.Dock="Right" Background="{DynamicResource PrimarySoftBrush}" CornerRadius="8" Padding="12,6">
                   <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}">
-                    <Run Text="Phiên bản v" /><Run Text="{Binding CurrentAppVersion}" />
+                    <Run Text="Phiên bản v" /><Run Text="{Binding CurrentAppVersion, Mode=OneWay}" />
                   </TextBlock>
                 </Border>
                 <TextBlock Text="Cập nhật tự động TouchTech Lab" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -857,10 +857,10 @@
                   <DockPanel Margin="0,0,0,6">
                     <TextBlock DockPanel.Dock="Right" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}"
                                Visibility="{Binding HasUpdateAvailable, Converter={StaticResource BoolToVis}}">
-                      <Run Text="Bản mới: v" /><Run Text="{Binding AvailableUpdateVersion}" />
+                      <Run Text="Bản mới: v" /><Run Text="{Binding AvailableUpdateVersion, Mode=OneWay}" />
                     </TextBlock>
                     <TextBlock FontSize="14" FontWeight="SemiBold">
-                      <Run Text="Phiên bản hiện tại: v" /><Run Text="{Binding CurrentAppVersion}" />
+                      <Run Text="Phiên bản hiện tại: v" /><Run Text="{Binding CurrentAppVersion, Mode=OneWay}" />
                     </TextBlock>
                   </DockPanel>
                   <TextBlock Text="{Binding UpdateStatusMessage}" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
@@ -891,8 +891,8 @@
               <TextBlock Text="Cài đặt hệ thống" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16" />
               <Border Background="{DynamicResource ScreenSurfaceBrush}" CornerRadius="8" Padding="14" Margin="0,0,0,16">
                 <StackPanel>
-                  <TextBlock FontSize="14" Margin="0,3"><Run Text="Phiên bản: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding CurrentAppVersion}" FontWeight="SemiBold" /></TextBlock>
-                  <TextBlock FontSize="14" Margin="0,3"><Run Text="Kết nối LAN: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding ConnectionSummary}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock FontSize="14" Margin="0,3"><Run Text="Phiên bản: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding CurrentAppVersion, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                  <TextBlock FontSize="14" Margin="0,3"><Run Text="Kết nối LAN: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding ConnectionSummary, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
                   <TextBlock FontSize="14" Margin="0,3"><Run Text="Chứng chỉ CA: " Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="{Binding ServerCertThumbprintShort, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
                 </StackPanel>
               </Border>
