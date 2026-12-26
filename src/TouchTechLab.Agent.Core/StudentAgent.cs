@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Channels;
@@ -268,15 +271,67 @@ public sealed class StudentAgent : IAsyncDisposable
         }
     }
 
+    private async Task<(string Host, int Port)> ResolveServerEndpointAsync(CancellationToken ct)
+    {
+        bool autoDiscover = string.IsNullOrWhiteSpace(_options.ServerHost)
+            || _options.ServerHost.Equals("AUTO", StringComparison.OrdinalIgnoreCase);
+
+        if (!autoDiscover)
+            return (_options.ServerHost, _options.ServerPort);
+
+        string room = string.IsNullOrWhiteSpace(_options.RoomName) ? "PHONG-MAY-01" : _options.RoomName.Trim();
+        byte[] probe = Encoding.UTF8.GetBytes($"TTL_DISCOVER|{room}");
+
+        using var udp = new UdpClient();
+        udp.EnableBroadcast = true;
+        udp.Client.Bind(new IPEndPoint(IPAddress.Any, 0));
+
+        try
+        {
+            await udp.SendAsync(probe, new IPEndPoint(IPAddress.Broadcast, _options.DiscoveryUdpPort), ct).ConfigureAwait(false);
+        }
+        catch { }
+
+        try
+        {
+            // Also probe localhost so Teacher + Student on the same test PC discover each other seamlessly
+            await udp.SendAsync(probe, new IPEndPoint(IPAddress.Loopback, _options.DiscoveryUdpPort), ct).ConfigureAwait(false);
+        }
+        catch { }
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(TimeSpan.FromSeconds(2.5));
+
+        while (!timeoutCts.IsCancellationRequested)
+        {
+            var received = await udp.ReceiveAsync(timeoutCts.Token).ConfigureAwait(false);
+            var beacon = JsonSerializer.Deserialize<DiscoveryBeaconDto>(received.Buffer, ProtocolFrame.JsonOptions);
+            if (beacon is null || string.IsNullOrWhiteSpace(beacon.ServerIp) || beacon.TcpPort <= 0)
+                continue;
+
+            if (string.Equals(beacon.ServerName, room, StringComparison.OrdinalIgnoreCase))
+            {
+                string host = received.RemoteEndPoint.Address.Equals(IPAddress.Loopback)
+                    ? "127.0.0.1"
+                    : beacon.ServerIp;
+                return (host, beacon.TcpPort);
+            }
+        }
+
+        throw new TimeoutException($"Không tìm thấy máy Giáo viên cho phòng '{room}' trong mạng LAN.");
+    }
+
     private async Task RunSingleConnectionSessionAsync(CancellationToken ct, Action onAuthenticated)
     {
+        var (targetHost, targetPort) = await ResolveServerEndpointAsync(ct).ConfigureAwait(false);
+
         using var tcp = new TcpClient { NoDelay = true };
-        await tcp.ConnectAsync(_options.ServerHost, _options.ServerPort, ct).ConfigureAwait(false);
+        await tcp.ConnectAsync(targetHost, targetPort, ct).ConfigureAwait(false);
 
         using var ssl = new SslStream(tcp.GetStream(), false, ValidateServerCertificate);
         await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
         {
-            TargetHost = _options.ServerHost,
+            TargetHost = targetHost,
             EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
             CertificateRevocationCheckMode = X509RevocationMode.NoCheck
         }, ct).ConfigureAwait(false);

@@ -90,19 +90,19 @@ begin
 
   StudentConfigPage := CreateInputQueryPage(ModePage.ID,
     'Cấu hình Máy Học sinh & Mật khẩu thoát kiểm soát',
-    'Thiết lập liên kết mạng LAN với máy Giáo viên và mật khẩu quản trị để thoát.',
-    'Khi học sinh muốn thoát khỏi chế độ kiểm soát, bắt buộc phải nhập đúng mật khẩu này.');
-  StudentConfigPage.Add('Địa chỉ IP Máy Giáo viên (mạng LAN):', False);
-  StudentConfigPage.Add('Cổng kết nối LAN (mặc định 48700):', False);
+    'Chỉ cần nhập Tên phòng máy (giống NetSupport School) để tự động kết nối máy Giáo viên trong mạng LAN.',
+    'Khi học sinh muốn thoát khỏi chế độ kiểm soát, bắt buộc phải nhập đúng mật khẩu quản trị.');
+  StudentConfigPage.Add('Tên phòng máy (ví dụ: PHONG-MAY-01):', False);
   StudentConfigPage.Add('Tên tài khoản / Tên máy Học sinh:', False);
   StudentConfigPage.Add('Mật khẩu thoát kiểm soát (Admin):', True);
   StudentConfigPage.Add('Xác nhận mật khẩu thoát kiểm soát:', True);
+  StudentConfigPage.Add('IP Máy Giáo viên (để trống = Tự động tìm theo Tên phòng):', False);
 
-  StudentConfigPage.Values[0] := ExpandConstant('{param:SERVER|192.168.1.10}');
-  StudentConfigPage.Values[1] := ExpandConstant('{param:PORT|48700}');
-  StudentConfigPage.Values[2] := ExpandConstant('{param:ACCOUNT|}') ;
-  if StudentConfigPage.Values[2] = '' then
-    StudentConfigPage.Values[2] := GetComputerNameString;
+  StudentConfigPage.Values[0] := ExpandConstant('{param:ROOM|PHONG-MAY-01}');
+  StudentConfigPage.Values[1] := ExpandConstant('{param:ACCOUNT|}');
+  if StudentConfigPage.Values[1] = '' then
+    StudentConfigPage.Values[1] := GetComputerNameString;
+  StudentConfigPage.Values[4] := ExpandConstant('{param:SERVER|}');
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -119,23 +119,23 @@ begin
   begin
     if Trim(StudentConfigPage.Values[0]) = '' then
     begin
-      MsgBox('Vui lòng nhập địa chỉ IP máy Giáo viên trong mạng LAN.', mbError, MB_OK);
+      MsgBox('Vui lòng nhập Tên phòng máy (ví dụ: PHONG-MAY-01).', mbError, MB_OK);
       Result := False;
       Exit;
     end;
-    if Trim(StudentConfigPage.Values[2]) = '' then
+    if Trim(StudentConfigPage.Values[1]) = '' then
     begin
       MsgBox('Vui lòng nhập tên tài khoản / tên máy học sinh.', mbError, MB_OK);
       Result := False;
       Exit;
     end;
-    if Length(StudentConfigPage.Values[3]) < 4 then
+    if Length(StudentConfigPage.Values[2]) < 4 then
     begin
       MsgBox('Mật khẩu thoát kiểm soát phải có ít nhất 4 ký tự.', mbError, MB_OK);
       Result := False;
       Exit;
     end;
-    if StudentConfigPage.Values[3] <> StudentConfigPage.Values[4] then
+    if StudentConfigPage.Values[2] <> StudentConfigPage.Values[3] then
     begin
       MsgBox('Mật khẩu xác nhận không khớp. Vui lòng nhập lại.', mbError, MB_OK);
       Result := False;
@@ -154,10 +154,16 @@ begin
 end;
 
 function GetProvisionArgs(Param: string): string;
+var
+  ServerArg: string;
 begin
+  ServerArg := Trim(StudentConfigPage.Values[4]);
+  if ServerArg = '' then
+    ServerArg := 'AUTO';
   Result := '--provision-student' +
-    ' --server "' + StudentConfigPage.Values[0] + '"' +
-    ' --port "' + StudentConfigPage.Values[1] + '"' +
-    ' --student-account "' + StudentConfigPage.Values[2] + '"' +
-    ' --exit-password "' + StudentConfigPage.Values[3] + '"';
+    ' --room "' + Trim(StudentConfigPage.Values[0]) + '"' +
+    ' --server "' + ServerArg + '"' +
+    ' --port "48700"' +
+    ' --student-account "' + Trim(StudentConfigPage.Values[1]) + '"' +
+    ' --exit-password "' + StudentConfigPage.Values[2] + '"';
 end;

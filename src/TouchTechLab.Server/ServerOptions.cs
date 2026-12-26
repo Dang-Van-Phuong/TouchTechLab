@@ -9,6 +9,7 @@ public sealed class ServerOptions
     public int DiscoveryUdpPort { get; init; } = 48701;
     public bool EnableDiscoveryBeacon { get; init; } = true;
     public string ServerName { get; init; } = Environment.MachineName;
+    public string RoomName { get; set; } = "PHONG-MAY-01";
     public string DataDirectory { get; init; } = Path.Combine(AppContext.BaseDirectory, "TeacherData");
     public string EnrollmentToken { get; set; } = "TTL-LAB-ENROLL-2026";
     public int HeartbeatIntervalSeconds { get; init; } = 10;

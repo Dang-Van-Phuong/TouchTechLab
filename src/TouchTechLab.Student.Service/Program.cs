@@ -220,7 +220,10 @@ public static class Program
             "TouchTechLab", "Agent");
         Directory.CreateDirectory(dataDir);
 
-        string serverIp = GetArg("--server", "192.168.1.10");
+        string roomName = GetArg("--room", "PHONG-MAY-01").Trim();
+        if (string.IsNullOrWhiteSpace(roomName)) roomName = "PHONG-MAY-01";
+        string serverIp = GetArg("--server", "AUTO").Trim();
+        if (string.IsNullOrWhiteSpace(serverIp)) serverIp = "AUTO";
         int serverPort = int.TryParse(GetArg("--port", "48700"), out int p) ? p : 48700;
         string studentAccount = GetArg("--student-account", Environment.MachineName);
         string exitPassword = GetArg("--exit-password", string.Empty);
@@ -228,7 +231,8 @@ public static class Program
         var options = new AgentOptions
         {
             DeviceId = $"WIN-{Environment.MachineName}",
-            LabId = "lab-01",
+            LabId = roomName,
+            RoomName = roomName,
             MachineName = string.IsNullOrWhiteSpace(studentAccount) ? Environment.MachineName : studentAccount,
             StudentAccountName = studentAccount,
             ServerHost = serverIp,

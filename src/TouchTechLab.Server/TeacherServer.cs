@@ -101,8 +101,40 @@ public sealed partial class TeacherServer : IAsyncDisposable
         return Task.CompletedTask;
     }
 
+    public string RoomName
+    {
+        get => _options.RoomName;
+        set
+        {
+            string normalized = string.IsNullOrWhiteSpace(value) ? "PHONG-MAY-01" : value.Trim();
+            _options.RoomName = normalized;
+            try
+            {
+                Directory.CreateDirectory(_options.DataDirectory);
+                File.WriteAllText(Path.Combine(_options.DataDirectory, "teacher_room.txt"), normalized);
+            }
+            catch { }
+        }
+    }
+
+    private void LoadSavedRoomName()
+    {
+        try
+        {
+            string roomFile = Path.Combine(_options.DataDirectory, "teacher_room.txt");
+            if (File.Exists(roomFile))
+            {
+                string saved = File.ReadAllText(roomFile).Trim();
+                if (!string.IsNullOrWhiteSpace(saved))
+                    _options.RoomName = saved;
+            }
+        }
+        catch { }
+    }
+
     private void StartDiscoveryListener(CancellationToken ct)
     {
+        LoadSavedRoomName();
         try
         {
             _discoveryUdp = new UdpClient();
@@ -126,13 +158,21 @@ public sealed partial class TeacherServer : IAsyncDisposable
             try
             {
                 var result = await _discoveryUdp.ReceiveAsync(ct).ConfigureAwait(false);
-                string probe = Encoding.UTF8.GetString(result.Buffer);
+                string probe = Encoding.UTF8.GetString(result.Buffer).Trim();
                 if (!probe.StartsWith("TTL_DISCOVER", StringComparison.Ordinal)) continue;
 
+                // Support NetSupport-style room matching: "TTL_DISCOVER|<RoomName>"
+                string[] parts = probe.Split('|', 2);
+                if (parts.Length == 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    if (!string.Equals(parts[1].Trim(), _options.RoomName, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                }
+
                 long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                string payloadToSign = $"{_options.ServerName}|{BoundPort}|{_certThumbprint}|{ts}";
+                string payloadToSign = $"{_options.RoomName}|{BoundPort}|{_certThumbprint}|{ts}";
                 string sig = LabCertificateAuthority.SignDataWithCertificate(_serverCert, Encoding.UTF8.GetBytes(payloadToSign));
-                var beacon = new DiscoveryBeaconDto(_options.ServerName, GetPrimaryLanIp(), BoundPort, _certThumbprint, sig, ts);
+                var beacon = new DiscoveryBeaconDto(_options.RoomName, GetPrimaryLanIp(), BoundPort, _certThumbprint, sig, ts);
                 byte[] resp = JsonSerializer.SerializeToUtf8Bytes(beacon, ProtocolFrame.JsonOptions);
                 await _discoveryUdp.SendAsync(resp, result.RemoteEndPoint, ct).ConfigureAwait(false);
             }

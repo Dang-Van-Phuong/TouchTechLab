@@ -178,7 +178,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.2.4";
+    [ObservableProperty] private string _currentAppVersion = "1.3.0";
+    [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _updateFeedUrl = "https://github.com/Dang-Van-Phuong/TouchTechLab/releases/latest/download/update-manifest.json";
     [ObservableProperty] private bool _autoCheckUpdatesOnStartup = true;
     [ObservableProperty] private bool _hasUpdateAvailable;
@@ -1270,6 +1271,15 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         {
             IsUpdating = false;
         }
+    }
+
+    [RelayCommand]
+    private void SaveTeacherRoomName()
+    {
+        string normalized = string.IsNullOrWhiteSpace(TeacherRoomName) ? "PHONG-MAY-01" : TeacherRoomName.Trim();
+        TeacherRoomName = normalized;
+        _server.RoomName = normalized;
+        StatusBanner = $"Đã lưu tên phòng máy: {normalized}. Máy học sinh chỉ cần nhập đúng tên phòng này để tự động kết nối.";
     }
 
     private bool EnsureLoggedIn()

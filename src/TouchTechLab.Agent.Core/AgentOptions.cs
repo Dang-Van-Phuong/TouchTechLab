@@ -8,8 +8,10 @@ public sealed class AgentOptions
     public string StudentAccountName { get; set; } = Environment.UserName;
     public string MacAddress { get; set; } = "AA:BB:CC:DD:EE:01";
     public string AgentVersion { get; set; } = "1.0.0";
-    public string ServerHost { get; set; } = "127.0.0.1";
+    public string ServerHost { get; set; } = "AUTO";
     public int ServerPort { get; set; } = 48700;
+    public string RoomName { get; set; } = "PHONG-MAY-01";
+    public int DiscoveryUdpPort { get; set; } = 48701;
     public string EnrollmentToken { get; set; } = "TTL-LAB-ENROLL-2026";
     public string? PinnedServerCertThumbprint { get; set; }
     public string DataDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "AgentData");
