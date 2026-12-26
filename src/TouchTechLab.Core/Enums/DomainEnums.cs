@@ -164,5 +164,6 @@ public enum NavigationSection
     Administration = 16,
     Updates = 17,
     Settings = 18,
-    UserGuide = 19
+    UserGuide = 19,
+    RandomPicker = 20
 }

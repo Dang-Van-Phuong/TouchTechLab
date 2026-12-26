@@ -1155,6 +1155,42 @@
             </UniformGrid>
           </StackPanel>
         </ScrollViewer>
+
+        <!-- 16. RANDOM STUDENT GAMES PAGE (ĐUA VỊT, CHUYỀN BOM, UFO, PHÓNG PHI TIÊU) -->
+        <DockPanel Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=RandomPicker}">
+          <Border DockPanel.Dock="Top" Style="{StaticResource CardBorderStyle}" Padding="16" Margin="0,0,0,12">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Bắt đầu chơi" Style="{StaticResource PrimaryButtonStyle}" Height="40" Padding="20,0" Margin="0,0,8,0" Click="OnStartRandomGameClick" />
+                <Button Content="Dừng chiếu" Style="{StaticResource SecondaryButtonStyle}" Height="40" Padding="14,0" Click="OnStopRandomGameBroadcastClick" />
+              </StackPanel>
+
+              <StackPanel Orientation="Vertical">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <Button x:Name="BtnGameDuck" Content="Đua vịt" Style="{StaticResource PrimaryButtonStyle}" Height="38" Padding="16,0" Margin="0,0,8,0" Tag="DuckRace" Click="OnSelectRandomGameClick" />
+                  <Button x:Name="BtnGameBomb" Content="Chuyền bom" Style="{StaticResource SecondaryButtonStyle}" Height="38" Padding="16,0" Margin="0,0,8,0" Tag="PassBomb" Click="OnSelectRandomGameClick" />
+                  <Button x:Name="BtnGameUfo" Content="UFO bắt cóc" Style="{StaticResource SecondaryButtonStyle}" Height="38" Padding="16,0" Margin="0,0,8,0" Tag="Ufo" Click="OnSelectRandomGameClick" />
+                  <Button x:Name="BtnGameDart" Content="Phóng phi tiêu" Style="{StaticResource SecondaryButtonStyle}" Height="38" Padding="16,0" Tag="DartThrow" Click="OnSelectRandomGameClick" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <CheckBox Content="Trình chiếu màn hình trò chơi xuống máy học sinh" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding BroadcastGameToStudents}" Margin="0,0,18,0" />
+                  <CheckBox Content="Áp dụng cho cả lớp online (bỏ chọn = chỉ các máy đang chọn)" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding GameAudienceAllOnline}" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <Border DockPanel.Dock="Bottom" Background="{DynamicResource PrimarySoftBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
+                  CornerRadius="10" Padding="16,10" Margin="0,12,0,0">
+            <TextBlock x:Name="RandomGameWinnerText" Text="Chọn trò chơi và bấm 'Bắt đầu chơi' để random học sinh!"
+                       FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" />
+          </Border>
+
+          <Border Style="{StaticResource CardBorderStyle}" Padding="16" ClipToBounds="True">
+            <Canvas x:Name="RandomGameCanvas" Background="{DynamicResource ScreenSurfaceBrush}" ClipToBounds="True" />
+          </Border>
+        </DockPanel>
       </Grid>
     </DockPanel>
   </Grid>

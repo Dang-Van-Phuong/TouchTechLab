@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Input;
 using Microsoft.Win32;
 using TouchTechLab.Teacher.ViewModels;
@@ -204,5 +205,355 @@ public partial class MainWindow : Window
         {
             MessageBox.Show($"Không thể xuất đề thi: {ex.Message}", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    // ==================== RANDOM STUDENT GAMES ENGINE ====================
+    private string _selectedRandomGame = "DuckRace";
+    private System.Windows.Threading.DispatcherTimer? _randomGameTimer;
+
+    private void OnSelectRandomGameClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string mode) return;
+        _selectedRandomGame = mode;
+
+        var primary = (Style)FindResource("PrimaryButtonStyle");
+        var secondary = (Style)FindResource("SecondaryButtonStyle");
+        BtnGameDuck.Style = mode == "DuckRace" ? primary : secondary;
+        BtnGameBomb.Style = mode == "PassBomb" ? primary : secondary;
+        BtnGameUfo.Style = mode == "Ufo" ? primary : secondary;
+        BtnGameDart.Style = mode == "DartThrow" ? primary : secondary;
+
+        RandomGameWinnerText.Text = mode switch
+        {
+            "DuckRace" => "Đua vịt — Bấm 'Bắt đầu chơi' để các chú vịt tăng tốc về đích!",
+            "PassBomb" => "Chuyền bom — Quả bom sẽ chuyền qua từng máy cho đến khi phát nổ!",
+            "Ufo" => "UFO bắt cóc — Đĩa bay sẽ quét qua cả lớp và chọn ngẫu nhiên 1 học sinh!",
+            _ => "Phóng phi tiêu — Phi tiêu sẽ xoay và ghim trúng 1 máy học sinh ngẫu nhiên!"
+        };
+    }
+
+    private async void OnStopRandomGameBroadcastClick(object sender, RoutedEventArgs e)
+    {
+        _randomGameTimer?.Stop();
+        await _viewModel.StopRandomGameBroadcastAsync();
+        RandomGameWinnerText.Text = "Đã dừng trình chiếu trò chơi.";
+    }
+
+    private async void OnStartRandomGameClick(object sender, RoutedEventArgs e)
+    {
+        _randomGameTimer?.Stop();
+        var participants = _viewModel.GetRandomGameParticipants();
+        if (participants.Count == 0) return;
+
+        await _viewModel.StartRandomGameBroadcastAsync();
+
+        RandomGameCanvas.Children.Clear();
+        double w = RandomGameCanvas.ActualWidth > 200 ? RandomGameCanvas.ActualWidth : 900;
+        double h = RandomGameCanvas.ActualHeight > 200 ? RandomGameCanvas.ActualHeight : 440;
+
+        int winnerIndex = Random.Shared.Next(participants.Count);
+        string winner = participants[winnerIndex];
+        RandomGameWinnerText.Text = "Đang chạy trò chơi...";
+
+        switch (_selectedRandomGame)
+        {
+            case "DuckRace":
+                RunDuckRaceAnimation(participants, winnerIndex, w, h);
+                break;
+            case "PassBomb":
+                RunPassBombAnimation(participants, winnerIndex, w, h);
+                break;
+            case "Ufo":
+                RunUfoAnimation(participants, winnerIndex, w, h);
+                break;
+            default:
+                RunDartThrowAnimation(participants, winnerIndex, w, h);
+                break;
+        }
+    }
+
+    private void FinishRandomGame(string winner)
+    {
+        _randomGameTimer?.Stop();
+        RandomGameWinnerText.Text = $"Chúc mừng học sinh được chọn: {winner}!";
+        _ = _viewModel.AnnounceRandomGameWinnerAsync(winner);
+    }
+
+    private void RunDuckRaceAnimation(List<string> players, int winnerIdx, double w, double h)
+    {
+        int count = Math.Min(players.Count, 12);
+        if (winnerIdx >= count) winnerIdx = Random.Shared.Next(count);
+        double laneH = Math.Max(30, (h - 24) / count);
+        double finishX = w - 95;
+
+        // Finish line
+        var finishLine = new System.Windows.Shapes.Rectangle
+        {
+            Width = 6, Height = h - 16,
+            Fill = new SolidColorBrush(Color.FromRgb(155, 63, 38))
+        };
+        Canvas.SetLeft(finishLine, finishX);
+        Canvas.SetTop(finishLine, 8);
+        RandomGameCanvas.Children.Add(finishLine);
+
+        var ducks = new Border[count];
+        var posX = new double[count];
+        for (int i = 0; i < count; i++)
+        {
+            var lane = new Border
+            {
+                Width = w - 24, Height = laneH - 4,
+                Background = new SolidColorBrush(i % 2 == 0 ? Color.FromRgb(255, 255, 255) : Color.FromRgb(248, 247, 242)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(222, 217, 206)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6)
+            };
+            Canvas.SetLeft(lane, 12);
+            Canvas.SetTop(lane, 10 + i * laneH);
+            RandomGameCanvas.Children.Add(lane);
+
+            var duck = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(243, 229, 221)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(155, 63, 38)),
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(10, 3, 10, 3),
+                Child = new TextBlock { Text = $"🦆 {players[i]}", FontWeight = FontWeights.SemiBold, FontSize = 13, Foreground = new SolidColorBrush(Color.FromRgb(41, 37, 36)) }
+            };
+            posX[i] = 20;
+            Canvas.SetLeft(duck, posX[i]);
+            Canvas.SetTop(duck, 12 + i * laneH);
+            RandomGameCanvas.Children.Add(duck);
+            ducks[i] = duck;
+        }
+
+        _randomGameTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _randomGameTimer.Tick += (_, _) =>
+        {
+            for (int i = 0; i < count; i++)
+            {
+                double step = Random.Shared.NextDouble() * 9.5 + (i == winnerIdx ? 3.2 : 1.5);
+                posX[i] += step;
+                Canvas.SetLeft(ducks[i], Math.Min(posX[i], finishX - 20));
+                if (posX[i] >= finishX - 20)
+                {
+                    ducks[i].Background = new SolidColorBrush(Color.FromRgb(155, 63, 38));
+                    ((TextBlock)ducks[i].Child).Foreground = Brushes.White;
+                    FinishRandomGame(players[i]);
+                    return;
+                }
+            }
+        };
+        _randomGameTimer.Start();
+    }
+
+    private void RunPassBombAnimation(List<string> players, int winnerIdx, double w, double h)
+    {
+        int count = Math.Min(players.Count, 16);
+        if (winnerIdx >= count) winnerIdx = Random.Shared.Next(count);
+        double cx = w / 2, cy = h / 2, r = Math.Min(w, h) * 0.36;
+        var badges = new Border[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            double angle = 2 * Math.PI * i / count - Math.PI / 2;
+            var b = new Border
+            {
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(222, 217, 206)),
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12, 6, 12, 6),
+                Child = new TextBlock { Text = players[i], FontWeight = FontWeights.SemiBold, FontSize = 13.5, Foreground = new SolidColorBrush(Color.FromRgb(41, 37, 36)) }
+            };
+            Canvas.SetLeft(b, cx + r * Math.Cos(angle) - 45);
+            Canvas.SetTop(b, cy + r * Math.Sin(angle) - 18);
+            RandomGameCanvas.Children.Add(b);
+            badges[i] = b;
+        }
+
+        var bomb = new TextBlock { Text = "💣", FontSize = 42 };
+        Canvas.SetLeft(bomb, cx - 22);
+        Canvas.SetTop(bomb, cy - 26);
+        RandomGameCanvas.Children.Add(bomb);
+
+        int totalSteps = count * 3 + winnerIdx;
+        int step = 0;
+        _randomGameTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(95) };
+        _randomGameTimer.Tick += (_, _) =>
+        {
+            int cur = step % count;
+            for (int i = 0; i < count; i++)
+            {
+                badges[i].Background = i == cur ? new SolidColorBrush(Color.FromRgb(220, 38, 38)) : Brushes.White;
+                ((TextBlock)badges[i].Child).Foreground = i == cur ? Brushes.White : new SolidColorBrush(Color.FromRgb(41, 37, 36));
+            }
+            if (step >= totalSteps)
+            {
+                bomb.Text = "💥";
+                FinishRandomGame(players[cur]);
+                return;
+            }
+            step++;
+            if (totalSteps - step < 8)
+                _randomGameTimer.Interval = TimeSpan.FromMilliseconds(140 + (8 - (totalSteps - step)) * 35);
+        };
+        _randomGameTimer.Start();
+    }
+
+    private void RunUfoAnimation(List<string> players, int winnerIdx, double w, double h)
+    {
+        int count = Math.Min(players.Count, 12);
+        if (winnerIdx >= count) winnerIdx = Random.Shared.Next(count);
+        double slotW = (w - 40) / count;
+        var badges = new Border[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            var b = new Border
+            {
+                Width = Math.Max(68, slotW - 8),
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(222, 217, 206)),
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(6, 8, 6, 8),
+                Child = new TextBlock { Text = players[i], FontWeight = FontWeights.SemiBold, FontSize = 12.5, TextAlignment = TextAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(41, 37, 36)) }
+            };
+            Canvas.SetLeft(b, 20 + i * slotW);
+            Canvas.SetTop(b, h - 74);
+            RandomGameCanvas.Children.Add(b);
+            badges[i] = b;
+        }
+
+        var beam = new System.Windows.Shapes.Polygon
+        {
+            Fill = new SolidColorBrush(Color.FromArgb(90, 22, 163, 74)),
+            Visibility = Visibility.Collapsed
+        };
+        RandomGameCanvas.Children.Add(beam);
+
+        var ufo = new TextBlock { Text = "🛸", FontSize = 48 };
+        Canvas.SetLeft(ufo, 40);
+        Canvas.SetTop(ufo, 36);
+        RandomGameCanvas.Children.Add(ufo);
+
+        double targetX = 20 + winnerIdx * slotW + slotW / 2 - 26;
+        int tick = 0;
+        _randomGameTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _randomGameTimer.Tick += (_, _) =>
+        {
+            tick++;
+            if (tick < 65)
+            {
+                double x = (w - 100) * (0.5 + 0.45 * Math.Sin(tick * 0.19)) + 20;
+                Canvas.SetLeft(ufo, x);
+            }
+            else if (tick < 95)
+            {
+                double curX = Canvas.GetLeft(ufo);
+                Canvas.SetLeft(ufo, curX + (targetX - curX) * 0.18);
+            }
+            else if (tick == 95)
+            {
+                Canvas.SetLeft(ufo, targetX);
+                double cx = targetX + 26;
+                beam.Points = new PointCollection { new Point(cx - 12, 86), new Point(cx + 12, 86), new Point(cx + 42, h - 30), new Point(cx - 42, h - 30) };
+                beam.Visibility = Visibility.Visible;
+                badges[winnerIdx].Background = new SolidColorBrush(Color.FromRgb(155, 63, 38));
+                ((TextBlock)badges[winnerIdx].Child).Foreground = Brushes.White;
+            }
+            else if (tick < 125)
+            {
+                Canvas.SetTop(badges[winnerIdx], Canvas.GetTop(badges[winnerIdx]) - 5);
+            }
+            else
+            {
+                FinishRandomGame(players[winnerIdx]);
+            }
+        };
+        _randomGameTimer.Start();
+    }
+
+    private void RunDartThrowAnimation(List<string> players, int winnerIdx, double w, double h)
+    {
+        int count = Math.Min(players.Count, 14);
+        if (winnerIdx >= count) winnerIdx = Random.Shared.Next(count);
+        double cx = w / 2, cy = h / 2, r = Math.Min(w, h) * 0.36;
+
+        // Concentric target rings
+        double[] rings = { r + 26, r - 20, r - 66 };
+        Color[] ringColors = { Color.FromRgb(243, 229, 221), Color.FromRgb(255, 255, 255), Color.FromRgb(243, 229, 221) };
+        for (int k = 0; k < rings.Length; k++)
+        {
+            double rad = Math.Max(30, rings[k]);
+            var el = new System.Windows.Shapes.Ellipse
+            {
+                Width = rad * 2, Height = rad * 2,
+                Fill = new SolidColorBrush(ringColors[k]),
+                Stroke = new SolidColorBrush(Color.FromRgb(155, 63, 38)),
+                StrokeThickness = 1.5
+            };
+            Canvas.SetLeft(el, cx - rad);
+            Canvas.SetTop(el, cy - rad);
+            RandomGameCanvas.Children.Add(el);
+        }
+
+        var badges = new Border[count];
+        var pts = new Point[count];
+        for (int i = 0; i < count; i++)
+        {
+            double angle = 2 * Math.PI * i / count - Math.PI / 2;
+            double px = cx + r * Math.Cos(angle);
+            double py = cy + r * Math.Sin(angle);
+            pts[i] = new Point(px, py);
+            var b = new Border
+            {
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(222, 217, 206)),
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(10, 5, 10, 5),
+                Child = new TextBlock { Text = players[i], FontWeight = FontWeights.SemiBold, FontSize = 13, Foreground = new SolidColorBrush(Color.FromRgb(41, 37, 36)) }
+            };
+            Canvas.SetLeft(b, px - 42);
+            Canvas.SetTop(b, py - 16);
+            RandomGameCanvas.Children.Add(b);
+            badges[i] = b;
+        }
+
+        var dart = new TextBlock { Text = "🎯", FontSize = 36 };
+        Canvas.SetLeft(dart, cx - 18);
+        Canvas.SetTop(dart, cy - 18);
+        RandomGameCanvas.Children.Add(dart);
+
+        int tick = 0;
+        _randomGameTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _randomGameTimer.Tick += (_, _) =>
+        {
+            tick++;
+            if (tick < 55)
+            {
+                double a = tick * 0.35;
+                Canvas.SetLeft(dart, cx + 60 * Math.Cos(a) - 18);
+                Canvas.SetTop(dart, cy + 60 * Math.Sin(a) - 18);
+            }
+            else if (tick < 75)
+            {
+                double t = (tick - 55) / 20.0;
+                double curX = Canvas.GetLeft(dart);
+                double curY = Canvas.GetTop(dart);
+                Canvas.SetLeft(dart, curX + (pts[winnerIdx].X - 18 - curX) * t);
+                Canvas.SetTop(dart, curY + (pts[winnerIdx].Y - 18 - curY) * t);
+            }
+            else
+            {
+                badges[winnerIdx].Background = new SolidColorBrush(Color.FromRgb(155, 63, 38));
+                ((TextBlock)badges[winnerIdx].Child).Foreground = Brushes.White;
+                FinishRandomGame(players[winnerIdx]);
+            }
+        };
+        _randomGameTimer.Start();
     }
 }

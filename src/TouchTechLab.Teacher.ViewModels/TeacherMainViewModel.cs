@@ -178,8 +178,11 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.3.1";
+    [ObservableProperty] private string _currentAppVersion = "1.3.2";
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
+    [ObservableProperty] private bool _broadcastGameToStudents = true;
+    [ObservableProperty] private bool _gameAudienceAllOnline = true;
+    [ObservableProperty] private string _randomGameWinner = string.Empty;
     [ObservableProperty] private string _updateFeedUrl = "https://github.com/Dang-Van-Phuong/TouchTechLab/releases/latest/download/update-manifest.json";
 
     // Exam Paper PDF Builder (Đề thi Tin học chuẩn A4)
@@ -335,7 +338,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             {
                 (NavigationSection.Files, "Gửi và thu bài", "\uE8B7"),
                 (NavigationSection.Communication, "Giao tiếp", "\uE8BD"),
-                (NavigationSection.Exams, "Kiểm tra", "\uE7C3")
+                (NavigationSection.Exams, "Kiểm tra", "\uE7C3"),
+                (NavigationSection.RandomPicker, "Random học sinh", "\uE8B1")
             }),
             ("Quản trị hệ thống", new[]
             {
@@ -1447,6 +1451,55 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 </div>
 </body>
 </html>";
+    }
+
+    public List<string> GetRandomGameParticipants()
+    {
+        var list = GameAudienceAllOnline
+            ? Machines.Where(m => m.Status == MachineStatus.Online || m.Status == MachineStatus.Locked).Select(m => m.MachineName).ToList()
+            : Machines.Where(m => m.IsSelected).Select(m => m.MachineName).ToList();
+
+        if (list.Count == 0)
+        {
+            // Fallback demo lanes when testing locally before student PCs connect
+            list = new List<string> { "MAY-01", "MAY-02", "MAY-03", "MAY-04", "MAY-05", "MAY-06", "MAY-07", "MAY-08" };
+        }
+        return list;
+    }
+
+    public async Task StartRandomGameBroadcastAsync()
+    {
+        if (!BroadcastGameToStudents || CurrentSession is null) return;
+        var targets = GameAudienceAllOnline
+            ? Machines.Where(m => m.Status == MachineStatus.Online || m.Status == MachineStatus.Locked).Select(m => m.DeviceId).ToList()
+            : Machines.Where(m => m.IsSelected).Select(m => m.DeviceId).ToList();
+
+        if (targets.Count == 0) return;
+
+        await _server.StartBroadcastAsync(CurrentSession, targets,
+            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Trò chơi Random học sinh", true, false));
+        IsBroadcasting = true;
+        StatusBanner = $"Đang trình chiếu trò chơi Random xuống {targets.Count} máy học sinh.";
+    }
+
+    public async Task StopRandomGameBroadcastAsync()
+    {
+        if (CurrentSession is null) return;
+        var targets = GetTargetDeviceIdsOrAllOnline();
+        if (targets.Count == 0) return;
+        await _server.StopBroadcastAsync(CurrentSession, targets, string.Empty);
+        IsBroadcasting = false;
+    }
+
+    public async Task AnnounceRandomGameWinnerAsync(string winnerName)
+    {
+        RandomGameWinner = winnerName;
+        if (CurrentSession is null) return;
+        var targets = GameAudienceAllOnline
+            ? Machines.Where(m => m.Status == MachineStatus.Online || m.Status == MachineStatus.Locked).Select(m => m.DeviceId).ToList()
+            : Machines.Where(m => m.IsSelected).Select(m => m.DeviceId).ToList();
+        if (targets.Count == 0) return;
+        await _server.SendNotificationAsync(CurrentSession, targets, "Kết quả Random học sinh", $"Chúc mừng {winnerName} đã được chọn!");
     }
 
     private bool EnsureLoggedIn()
