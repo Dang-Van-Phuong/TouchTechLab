@@ -8,10 +8,10 @@
 
   <sys:Double x:Key="FontSizeCaption">13.5</sys:Double>
   <sys:Double x:Key="FontSizeBody">15</sys:Double>
-  <sys:Double x:Key="FontSizeNav">15</sys:Double>
-  <sys:Double x:Key="FontSizeMachineName">17</sys:Double>
+  <sys:Double x:Key="FontSizeNav">14.5</sys:Double>
+  <sys:Double x:Key="FontSizeMachineName">16.5</sys:Double>
   <sys:Double x:Key="FontSizeSectionTitle">18</sys:Double>
-  <sys:Double x:Key="FontSizePageTitle">26</sys:Double>
+  <sys:Double x:Key="FontSizePageTitle">24</sys:Double>
   <sys:Double x:Key="FontSizeStatValue">30</sys:Double>
 
   <!-- ==================== SPACING SCALE (4, 8, 12, 16, 24, 32) ==================== -->
@@ -23,14 +23,14 @@
   <Thickness x:Key="Space32">32</Thickness>
 
   <!-- ==================== SUBTLE ELEVATION SHADOW ==================== -->
-  <DropShadowEffect x:Key="CardShadow" Color="#292524" BlurRadius="14" ShadowDepth="2" Direction="270" Opacity="0.06" />
+  <DropShadowEffect x:Key="CardShadow" Color="#1B436E" BlurRadius="18" ShadowDepth="2" Direction="270" Opacity="0.06" />
 
-  <!-- ==================== CARD & DIALOG CONTAINERS ==================== -->
+  <!-- ==================== CARD & DIALOG CONTAINERS (SOFT ROUNDED) ==================== -->
   <Style x:Key="CardBorderStyle" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="16" />
     <Setter Property="Effect" Value="{StaticResource CardShadow}" />
   </Style>
 
@@ -38,15 +38,15 @@
     <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="18" />
     <Setter Property="Padding" Value="24" />
     <Setter Property="Effect" Value="{StaticResource CardShadow}" />
   </Style>
 
-  <!-- ==================== BUTTON SYSTEM (Height 40px, CornerRadius 8px) ==================== -->
+  <!-- ==================== BUTTON SYSTEM (Height 40px, Soft CornerRadius 12px) ==================== -->
   <Style x:Key="PrimaryButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="40" />
-    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="Padding" Value="18,0" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
     <Setter Property="FontWeight" Value="SemiBold" />
@@ -59,7 +59,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
@@ -78,7 +78,7 @@
 
   <Style x:Key="SecondaryButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="40" />
-    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="Padding" Value="16,0" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
     <Setter Property="FontWeight" Value="Medium" />
@@ -91,12 +91,46 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ScreenSurfaceBrush}" />
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+              <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- ==================== NAVY TOP HEADER PILL BUTTONS ==================== -->
+  <Style x:Key="HeaderPillButtonStyle" TargetType="Button">
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource HeaderForegroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource HeaderSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HeaderBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="18" Padding="{TemplateBinding Padding}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HeaderBorderBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -121,7 +155,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
@@ -140,7 +174,7 @@
 
   <Style x:Key="InspectorPillButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="32" />
-    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Padding" Value="12,0" />
     <Setter Property="Margin" Value="0,0,6,6" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="13" />
@@ -152,7 +186,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
@@ -166,12 +200,12 @@
     </Setter>
   </Style>
 
-  <!-- ==================== HORIZONTAL COMMAND RIBBON BUTTONS (Icon Top + Label Bottom) ==================== -->
+  <!-- ==================== HORIZONTAL COMMAND RIBBON BUTTONS (Soft Rounded 12px) ==================== -->
   <Style x:Key="RibbonButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="58" />
     <Setter Property="MinWidth" Value="50" />
-    <Setter Property="Padding" Value="2,4" />
-    <Setter Property="Margin" Value="1,0" />
+    <Setter Property="Padding" Value="4,4" />
+    <Setter Property="Margin" Value="2,0" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="11.5" />
     <Setter Property="FontWeight" Value="Medium" />
@@ -184,7 +218,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
@@ -223,7 +257,7 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
-  <!-- ==================== INPUTS, DROPDOWNS & CHECKBOX ==================== -->
+  <!-- ==================== INPUTS, DROPDOWNS & CHECKBOX (SOFT ROUNDED 10px) ==================== -->
   <Style x:Key="ModernTextBoxStyle" TargetType="TextBox">
     <Setter Property="MinHeight" Value="40" />
     <Setter Property="Padding" Value="12,8" />
@@ -234,11 +268,34 @@
     <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <Border x:Name="Bd"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="10"
+                  SnapsToDevicePixels="True">
+            <ScrollViewer x:Name="PART_ContentHost" Margin="2,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsFocused" Value="True">
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+              <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style x:Key="ModernComboBoxStyle" TargetType="ComboBox">
     <Setter Property="Height" Value="40" />
-    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="Padding" Value="12,4" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
@@ -267,7 +324,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="MenuItem">
-          <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}">
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="{TemplateBinding Padding}">
             <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </Border>
           <ControlTemplate.Triggers>
@@ -312,10 +369,10 @@
                   Background="{TemplateBinding Background}"
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="12"
+                  CornerRadius="14"
                   Padding="{TemplateBinding Padding}">
             <Border.Effect>
-              <DropShadowEffect Color="#292524" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.12" />
+              <DropShadowEffect Color="#1B436E" BlurRadius="20" ShadowDepth="4" Direction="270" Opacity="0.14" />
             </Border.Effect>
             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
           </Border>
@@ -336,7 +393,7 @@
           <Border x:Name="ThumbBd"
                   Background="{DynamicResource TextSecondaryBrush}"
                   Opacity="0.32"
-                  CornerRadius="3"
+                  CornerRadius="4"
                   Margin="1" />
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -404,9 +461,9 @@
     </Style.Triggers>
   </Style>
 
-  <!-- ==================== MODERN PROGRESS BAR ==================== -->
+  <!-- ==================== MODERN PROGRESS BAR (PILL) ==================== -->
   <Style TargetType="ProgressBar">
-    <Setter Property="Height" Value="7" />
+    <Setter Property="Height" Value="8" />
     <Setter Property="Background" Value="{DynamicResource SurfaceBorderBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
     <Setter Property="Template">
@@ -421,7 +478,20 @@
     </Setter>
   </Style>
 
-  <!-- ==================== DATA TABLE (DataGrid) ==================== -->
+  <!-- ==================== DATA TABLE (DataGrid — ACADEMIC NAVY HEADER) ==================== -->
+  <Style x:Key="AcademicColumnHeaderStyle" TargetType="DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource HeaderBarBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource HeaderForegroundBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HeaderBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
   <Style x:Key="ModernDataGridStyle" TargetType="DataGrid">
     <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
@@ -433,8 +503,9 @@
     <Setter Property="VerticalGridLinesBrush" Value="Transparent" />
     <Setter Property="GridLinesVisibility" Value="Horizontal" />
     <Setter Property="HeadersVisibility" Value="Column" />
+    <Setter Property="ColumnHeaderStyle" Value="{StaticResource AcademicColumnHeaderStyle}" />
     <Setter Property="RowHeight" Value="44" />
-    <Setter Property="ColumnHeaderHeight" Value="42" />
+    <Setter Property="ColumnHeaderHeight" Value="44" />
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
     <Setter Property="AutoGenerateColumns" Value="False" />

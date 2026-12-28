@@ -16,24 +16,24 @@
   </Window.Resources>
 
   <DockPanel>
-    <!-- TOP CLIENT VIEW TOOLBAR (View Mode: Watch / Share / Control + Scale + FullScreen + Screenshot + Message) -->
-    <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundBrush}"
-            BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="14,8">
+    <!-- TOP CLIENT VIEW TOOLBAR (Academic Navy Bar) -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource HeaderBarBrush}" Padding="16,10">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Background="{DynamicResource PrimarySoftBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
-                  CornerRadius="8" Padding="12,5" Margin="0,0,10,0" VerticalAlignment="Center">
-            <TextBlock x:Name="ActiveModeBadge" Text="Chế độ: Watch (Chỉ xem)" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
+          <Border Background="{DynamicResource HeaderSubtleBrush}" BorderBrush="{DynamicResource HeaderBorderBrush}" BorderThickness="1"
+                  CornerRadius="16" Padding="14,6" Margin="0,0,10,0" VerticalAlignment="Center">
+            <TextBlock x:Name="ActiveModeBadge" Text="Chế độ: Watch (Chỉ xem)" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
           </Border>
-          <Button Content="Đóng" Style="{StaticResource SecondaryButtonStyle}" Height="36" Padding="14,0" Click="OnCloseClick" />
+          <Button Content="Đóng" Style="{StaticResource HeaderPillButtonStyle}" Height="36" Padding="16,0" Click="OnCloseClick" />
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <!-- View Mode Dropdown (Share / Watch / Control) -->
-          <Button x:Name="ViewModeButton" Style="{StaticResource PrimaryButtonStyle}" Height="40" Padding="14,0" Margin="0,0,8,0" Click="OnViewModeMenuClick">
+          <Button x:Name="ViewModeButton" Style="{StaticResource HeaderPillButtonStyle}" Background="#2563EB" BorderBrush="#60A5FA"
+                  Height="38" Padding="14,0" Margin="0,0,8,0" Click="OnViewModeMenuClick">
             <StackPanel Orientation="Horizontal">
-              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7F4;" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
-              <TextBlock Text="Chế độ xem (View Mode) ▾" FontSize="13.5" VerticalAlignment="Center" />
+              <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7F4;" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
+              <TextBlock Text="Chế độ xem (View Mode) ▾" FontSize="13" VerticalAlignment="Center" />
             </StackPanel>
             <Button.ContextMenu>
               <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
@@ -67,28 +67,28 @@
             </Button.ContextMenu>
           </Button>
 
-          <Button x:Name="ScaleToFitButton" Style="{StaticResource SecondaryButtonStyle}" Height="40" Padding="12,0" Margin="0,0,8,0" Click="OnToggleScaleToFitClick">
+          <Button x:Name="ScaleToFitButton" Style="{StaticResource HeaderPillButtonStyle}" Height="38" Padding="12,0" Margin="0,0,8,0" Click="OnToggleScaleToFitClick">
             <StackPanel Orientation="Horizontal">
               <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE740;" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
               <TextBlock Text="Vừa khung" FontSize="13" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
 
-          <Button Style="{StaticResource SecondaryButtonStyle}" Height="40" Padding="12,0" Margin="0,0,8,0" Click="OnToggleFullScreenClick">
+          <Button Style="{StaticResource HeaderPillButtonStyle}" Height="38" Padding="12,0" Margin="0,0,8,0" Click="OnToggleFullScreenClick">
             <StackPanel Orientation="Horizontal">
               <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE740;" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
               <TextBlock Text="Toàn màn hình" FontSize="13" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
 
-          <Button Style="{StaticResource SecondaryButtonStyle}" Height="40" Padding="12,0" Margin="0,0,8,0" Click="OnScreenshotClick">
+          <Button Style="{StaticResource HeaderPillButtonStyle}" Height="38" Padding="12,0" Margin="0,0,8,0" Click="OnScreenshotClick">
             <StackPanel Orientation="Horizontal">
               <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE722;" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
               <TextBlock Text="Chụp ảnh" FontSize="13" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
 
-          <Button Style="{StaticResource SecondaryButtonStyle}" Height="40" Padding="12,0" Click="OnQuickMessageClick">
+          <Button Style="{StaticResource HeaderPillButtonStyle}" Height="38" Padding="12,0" Click="OnQuickMessageClick">
             <StackPanel Orientation="Horizontal">
               <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8BD;" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center" />
               <TextBlock Text="Gửi tin nhắn" FontSize="13" VerticalAlignment="Center" />
@@ -100,14 +100,14 @@
 
     <!-- BOTTOM LIVE INFO BAR -->
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource CardBackgroundBrush}"
-            BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0" Padding="14,6">
+            BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
       <DockPanel>
         <TextBlock DockPanel.Dock="Right" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}">
           <Run Text="Ứng dụng: " /><Run Text="{Binding ActiveApp, Mode=OneWay}" FontWeight="SemiBold" />
           <Run Text="  •  Web: " /><Run Text="{Binding ActiveWebsite, Mode=OneWay}" />
         </TextBlock>
         <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}">
-          <Run Text="Máy: " /><Run Text="{Binding MachineName, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+          <Run Text="Máy: " /><Run Text="{Binding MachineName, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
           <Run Text="  •  IP: " /><Run Text="{Binding IpAddress, Mode=OneWay}" />
           <Run Text="  •  Trạng thái: " /><Run Text="{Binding StatusDisplay, Mode=OneWay}" FontWeight="SemiBold" />
         </TextBlock>
@@ -115,7 +115,7 @@
     </Border>
 
     <!-- LIVE STUDENT SCREEN SURFACE -->
-    <Border Background="#18181B" Margin="12" CornerRadius="8" ClipToBounds="True">
+    <Border Background="#0F172A" Margin="14" CornerRadius="16" ClipToBounds="True">
       <Grid x:Name="ScreenHostGrid" Background="Transparent"
             MouseMove="OnScreenMouseMove"
             MouseDown="OnScreenMouseDown"
