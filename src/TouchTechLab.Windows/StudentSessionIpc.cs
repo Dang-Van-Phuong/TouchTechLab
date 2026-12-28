@@ -46,8 +46,8 @@ public sealed class StudentSessionIpcServer : IAsyncDisposable
             1,
             PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous,
-            inBufferSize: 65536,
-            outBufferSize: 65536,
+            inBufferSize: 524288,
+            outBufferSize: 524288,
             security);
     }
 

@@ -5,6 +5,7 @@
         Title="TouchTech Lab — Xem &amp; Điều khiển Máy Học sinh"
         Height="720" Width="1160" MinHeight="520" MinWidth="780"
         WindowStartupLocation="CenterOwner"
+        WindowState="Maximized"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{StaticResource AppFontFamily}"
@@ -22,7 +23,7 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Border Background="{DynamicResource HeaderSubtleBrush}" BorderBrush="{DynamicResource HeaderBorderBrush}" BorderThickness="1"
                   CornerRadius="16" Padding="14,6" Margin="0,0,10,0" VerticalAlignment="Center">
-            <TextBlock x:Name="ActiveModeBadge" Text="Chế độ: Watch (Chỉ xem)" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
+            <TextBlock x:Name="ActiveModeBadge" Text="Chế độ: Share (Cùng điều khiển)" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
           </Border>
           <Button Content="Đóng" Style="{StaticResource HeaderPillButtonStyle}" Height="36" Padding="16,0" Click="OnCloseClick" />
         </StackPanel>

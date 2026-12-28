@@ -663,17 +663,12 @@ public partial class MainWindow : Window
         _viewModel.StatusBanner = "Đang trình chiếu Bảng trắng tương tác xuống lớp.";
     }
 
-    private void OnQuickSendFileFromPopupClick(object sender, RoutedEventArgs e)
+    private async void OnQuickSendFileFromPopupClick(object sender, RoutedEventArgs e)
     {
-        var ofd = new OpenFileDialog
+        var dlg = new SendFileDialog { Owner = this };
+        if (dlg.ShowDialog() == true && dlg.SelectedFilePaths.Count > 0)
         {
-            Title = "Chọn tệp để gửi ngay tới máy học sinh",
-            Filter = "Tất cả tệp (*.*)|*.*"
-        };
-        if (ofd.ShowDialog(this) == true)
-        {
-            _viewModel.SendFilePath = ofd.FileName;
-            _viewModel.SendSelectedFileCommand.Execute(null);
+            await _viewModel.SendMultipleFilesAsync(dlg.SelectedFilePaths, dlg.SelectedDestinationKey);
         }
     }
 
@@ -685,35 +680,46 @@ public partial class MainWindow : Window
             {
                 if (!_viewModel.IsBroadcasting || _viewModel.CurrentSession is null)
                 {
-                    await Task.Delay(250, ct).ConfigureAwait(false);
+                    await Task.Delay(200, ct).ConfigureAwait(false);
                     continue;
                 }
 
                 string? sourceStudentId = _viewModel.BroadcastSourceStudentDeviceId;
-                List<string> targets;
+                List<string> targets = new();
                 byte[]? jpegBytes = null;
-                int width = 1280;
-                int height = 720;
+                int width = 1920;
+                int height = 1080;
 
-                if (!string.IsNullOrWhiteSpace(sourceStudentId))
+                // Lấy snapshot danh sách máy an toàn trên UI thread để tránh lỗi đa luồng ObservableCollection
+                await Dispatcher.InvokeAsync(() =>
                 {
-                    // Chế độ Chiếu mẫu Học sinh: lấy khung hình mới nhất của máy mẫu phát cho cả lớp
-                    var sourceVm = _viewModel.Machines.FirstOrDefault(m => m.DeviceId == sourceStudentId);
-                    jpegBytes = sourceVm?.LatestThumbnailBytes;
-                    targets = _viewModel.Machines
-                        .Where(m => m.DeviceId != sourceStudentId && m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
-                        .Select(m => m.DeviceId).ToList();
-                }
-                else
+                    if (!string.IsNullOrWhiteSpace(sourceStudentId))
+                    {
+                        var sourceVm = _viewModel.Machines.FirstOrDefault(m => m.DeviceId == sourceStudentId);
+                        jpegBytes = sourceVm?.LatestThumbnailBytes;
+                        targets = _viewModel.Machines
+                            .Where(m => m.DeviceId != sourceStudentId && m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
+                            .Select(m => m.DeviceId).ToList();
+                        if (targets.Count == 0 && sourceVm is not null)
+                        {
+                            targets.Add(sourceVm.DeviceId);
+                        }
+                    }
+                    else
+                    {
+                        targets = _viewModel.Machines
+                            .Where(m => m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
+                            .Select(m => m.DeviceId).ToList();
+                    }
+                });
+
+                if (string.IsNullOrWhiteSpace(sourceStudentId) && targets.Count > 0)
                 {
-                    // Chế độ Chiếu Giáo viên / Bảng trắng / Random học sinh: chụp màn hình máy Giáo viên 10 FPS
-                    var captured = _teacherScreenCapturer.CaptureDisplay(0, 1280, 720, 72);
+                    // Chế độ Chiếu Giáo viên / Bảng trắng / Random học sinh: chụp màn hình Full HD 1920x1080
+                    var captured = _teacherScreenCapturer.CaptureDisplay(0, 1920, 1080, 78);
                     jpegBytes = captured.ImageBytes;
                     width = captured.EncodedWidth;
                     height = captured.EncodedHeight;
-                    targets = _viewModel.Machines
-                        .Where(m => m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
-                        .Select(m => m.DeviceId).ToList();
                 }
 
                 if (jpegBytes is { Length: > 0 } && targets.Count > 0)

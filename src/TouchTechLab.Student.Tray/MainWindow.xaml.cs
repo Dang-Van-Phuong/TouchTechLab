@@ -242,6 +242,11 @@ public partial class MainWindow : Window
                         ApplyStudentToolbarCommand(body);
                         break;
                     }
+                    if (title == "__TTL_INPUT_LOCK__")
+                    {
+                        SetRemoteControlInputLock(body.Equals("ON", StringComparison.OrdinalIgnoreCase));
+                        break;
+                    }
                     NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] {title}: {body}");
                 }
                 catch
@@ -256,10 +261,16 @@ public partial class MainWindow : Window
                 try
                 {
                     using var doc = JsonDocument.Parse(msg.PayloadJson);
-                    string title = doc.RootElement.TryGetProperty("Title", out var tp) ? (tp.GetString() ?? "Trình chiếu từ Giáo viên") : "Trình chiếu từ Giáo viên";
+                    string title = doc.RootElement.TryGetProperty("SourceTitle", out var stp)
+                        ? (stp.GetString() ?? "Trình chiếu từ Giáo viên")
+                        : (doc.RootElement.TryGetProperty("Title", out var tp)
+                            ? (tp.GetString() ?? "Trình chiếu từ Giáo viên")
+                            : "Trình chiếu từ Giáo viên");
                     _broadcastViewer ??= new BroadcastViewerWindow();
                     _broadcastViewer.SetTitleText(title);
                     if (!_broadcastViewer.IsVisible) _broadcastViewer.Show();
+                    _broadcastViewer.Topmost = true;
+                    _broadcastViewer.Activate();
                 }
                 catch { }
                 break;
@@ -309,6 +320,111 @@ public partial class MainWindow : Window
     }
 
     private BroadcastViewerWindow? _broadcastViewer;
+
+    // ==================== CONTROL MODE: INPUT-ONLY HOOK (CHẶN HS, CHO PHÉP GV THAO TÁC) ====================
+    private const int WH_KEYBOARD_LL = 13;
+    private const int WH_MOUSE_LL = 14;
+    private const uint LLKHF_INJECTED = 0x00000010;
+    private const uint LLMHF_INJECTED = 0x00000001;
+
+    private delegate IntPtr LowLevelHookProc(int nCode, IntPtr wParam, IntPtr lParam);
+    private LowLevelHookProc? _ctrlKbdProc;
+    private LowLevelHookProc? _ctrlMouseProc;
+    private IntPtr _ctrlKbdHookId = IntPtr.Zero;
+    private IntPtr _ctrlMouseHookId = IntPtr.Zero;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct KBDLLHOOKSTRUCT
+    {
+        public uint vkCode;
+        public uint scanCode;
+        public uint flags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct MSLLHOOKSTRUCT
+    {
+        public int ptX;
+        public int ptY;
+        public uint mouseData;
+        public uint flags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelHookProc lpfn, IntPtr hMod, uint dwThreadId);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool UnhookWindowsHookEx(IntPtr hhk);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Auto, SetLastError = true)]
+    private static extern IntPtr GetModuleHandle(string? lpModuleName);
+
+    private void SetRemoteControlInputLock(bool enabled)
+    {
+        if (enabled)
+        {
+            IntPtr hMod = GetModuleHandle(null);
+            if (_ctrlKbdHookId == IntPtr.Zero)
+            {
+                _ctrlKbdProc = ControlKeyboardHookCallback;
+                _ctrlKbdHookId = SetWindowsHookEx(WH_KEYBOARD_LL, _ctrlKbdProc, hMod, 0);
+            }
+            if (_ctrlMouseHookId == IntPtr.Zero)
+            {
+                _ctrlMouseProc = ControlMouseHookCallback;
+                _ctrlMouseHookId = SetWindowsHookEx(WH_MOUSE_LL, _ctrlMouseProc, hMod, 0);
+            }
+        }
+        else
+        {
+            if (_ctrlKbdHookId != IntPtr.Zero)
+            {
+                UnhookWindowsHookEx(_ctrlKbdHookId);
+                _ctrlKbdHookId = IntPtr.Zero;
+            }
+            if (_ctrlMouseHookId != IntPtr.Zero)
+            {
+                UnhookWindowsHookEx(_ctrlMouseHookId);
+                _ctrlMouseHookId = IntPtr.Zero;
+            }
+        }
+    }
+
+    private IntPtr ControlKeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0)
+        {
+            var info = System.Runtime.InteropServices.Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+            // Cho phép phím mô phỏng từ Giáo viên (LLKHF_INJECTED), chặn toàn bộ phím vật lý của Học sinh
+            if ((info.flags & LLKHF_INJECTED) == 0)
+            {
+                return (IntPtr)1;
+            }
+        }
+        return CallNextHookEx(_ctrlKbdHookId, nCode, wParam, lParam);
+    }
+
+    private IntPtr ControlMouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0)
+        {
+            var info = System.Runtime.InteropServices.Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
+            // Cho phép chuột mô phỏng từ Giáo viên (LLMHF_INJECTED), chặn toàn bộ chuột vật lý của Học sinh
+            if ((info.flags & LLMHF_INJECTED) == 0)
+            {
+                return (IntPtr)1;
+            }
+        }
+        return CallNextHookEx(_ctrlMouseHookId, nCode, wParam, lParam);
+    }
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
@@ -374,7 +490,8 @@ public partial class MainWindow : Window
             {
                 if (_pipe is { IsConnected: true })
                 {
-                    var frame = _session1Capturer.CaptureDisplay(0, 960, 540, 70);
+                    // Full HD 1920x1080 cho chất lượng sắc nét khi xem và điều khiển trực tiếp
+                    var frame = _session1Capturer.CaptureDisplay(0, 1920, 1080, 82);
                     if (frame.ImageBytes.Length > 0)
                     {
                         await SendToServiceAsync("ScreenFrame", new

@@ -324,16 +324,16 @@
                         <TextBlock Text="Mở khóa" FontSize="12" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource RibbonButtonStyle}" Width="76" Command="{Binding MuteStudentAudioCommand}" ToolTip="Tắt âm thanh máy học sinh">
+                    <Button Style="{StaticResource RibbonButtonStyle}" Width="84" Command="{Binding CloseInternetCommand}" ToolTip="Khóa Internet toàn bộ máy học sinh (giữ kết nối mạng LAN)">
                       <StackPanel HorizontalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE74F;" FontSize="20" Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                        <TextBlock Text="Tắt loa HS" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xEB55;" FontSize="20" Foreground="{DynamicResource DangerBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                        <TextBlock Text="Khóa Internet" FontSize="11.5" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource RibbonButtonStyle}" Width="76" Command="{Binding UnmuteStudentAudioCommand}" ToolTip="Bật lại âm thanh máy học sinh">
+                    <Button Style="{StaticResource RibbonButtonStyle}" Width="82" Command="{Binding OpenInternetCommand}" ToolTip="Mở lại kết nối Internet cho máy học sinh">
                       <StackPanel HorizontalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE767;" FontSize="20" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                        <TextBlock Text="Bật loa HS" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE774;" FontSize="20" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                        <TextBlock Text="Mở Internet" FontSize="11.5" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
                     <Button Style="{StaticResource RibbonButtonStyle}" Width="96" Command="{Binding ToggleStudentToolbarCommand}" ToolTip="Bật / Tắt thanh công cụ nổi trên máy học sinh">
@@ -362,7 +362,7 @@
                             <MenuItem.Header>
                               <StackPanel Margin="2">
                                 <TextBlock Text="Gửi bài (Send Work)" FontWeight="SemiBold" FontSize="14" />
-                                <TextBlock Text="Chọn tệp và gửi ngay tới máy học sinh (Desktop / Documents)." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="Chọn tệp trước, rồi chọn đích lưu (Desktop / Documents / Ổ D: / Dùng chung)." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                               </StackPanel>
                             </MenuItem.Header>
                           </MenuItem>

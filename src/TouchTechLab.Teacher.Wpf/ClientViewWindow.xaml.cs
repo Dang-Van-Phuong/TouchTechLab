@@ -18,7 +18,7 @@ public partial class ClientViewWindow : Window
 {
     private readonly StudentMachineItemViewModel _machine;
     private readonly TeacherMainViewModel _viewModel;
-    private ClientViewMode _mode = ClientViewMode.Watch;
+    private ClientViewMode _mode = ClientViewMode.Share;
     private bool _scaleToFit = true;
     private bool _isFullScreen;
     private DateTime _lastMoveSentUtc = DateTime.MinValue;
@@ -29,15 +29,31 @@ public partial class ClientViewWindow : Window
         _machine = machine;
         _viewModel = viewModel;
         DataContext = machine;
-        Title = $"TouchTech Lab — {machine.MachineName} (Client View)";
+        Title = $"TouchTech Lab — {machine.MachineName} (Client View — Full HD)";
+        _machine.IsRemoteControlled = true;
+        ActiveModeBadge.Text = "Chế độ: Share (Cùng điều khiển)";
         Closed += (_, _) =>
         {
             if (_mode == ClientViewMode.Control)
             {
-                _viewModel.UnlockSingleMachineCommand.Execute(_machine);
+                _ = SendInputLockAsync(false);
             }
             _machine.IsRemoteControlled = false;
         };
+    }
+
+    private async Task SendInputLockAsync(bool lockStudentInput)
+    {
+        if (_viewModel.CurrentSession is null) return;
+        try
+        {
+            await _viewModel.Server.SendNotificationAsync(
+                _viewModel.CurrentSession,
+                new[] { _machine.DeviceId },
+                "__TTL_INPUT_LOCK__",
+                lockStudentInput ? "ON" : "OFF");
+        }
+        catch { }
     }
 
     private void OnViewModeMenuClick(object sender, RoutedEventArgs e)
@@ -49,34 +65,34 @@ public partial class ClientViewWindow : Window
         }
     }
 
-    private void OnSetWatchModeClick(object sender, RoutedEventArgs e)
+    private async void OnSetWatchModeClick(object sender, RoutedEventArgs e)
     {
         if (_mode == ClientViewMode.Control)
         {
-            _viewModel.UnlockSingleMachineCommand.Execute(_machine);
+            await SendInputLockAsync(false);
         }
         _mode = ClientViewMode.Watch;
         _machine.IsRemoteControlled = false;
         ActiveModeBadge.Text = "Chế độ: Watch (Chỉ xem)";
     }
 
-    private void OnSetShareModeClick(object sender, RoutedEventArgs e)
+    private async void OnSetShareModeClick(object sender, RoutedEventArgs e)
     {
         if (_mode == ClientViewMode.Control)
         {
-            _viewModel.UnlockSingleMachineCommand.Execute(_machine);
+            await SendInputLockAsync(false);
         }
         _mode = ClientViewMode.Share;
         _machine.IsRemoteControlled = true;
         ActiveModeBadge.Text = "Chế độ: Share (Cùng điều khiển)";
     }
 
-    private void OnSetControlModeClick(object sender, RoutedEventArgs e)
+    private async void OnSetControlModeClick(object sender, RoutedEventArgs e)
     {
         _mode = ClientViewMode.Control;
         _machine.IsRemoteControlled = true;
-        ActiveModeBadge.Text = "Chế độ: Control (Khóa chuột/phím HS)";
-        _viewModel.LockSingleMachineCommand.Execute(_machine);
+        ActiveModeBadge.Text = "Chế độ: Control (GV toàn quyền • HS chỉ xem)";
+        await SendInputLockAsync(true);
     }
 
     private void OnToggleScaleToFitClick(object sender, RoutedEventArgs e)

@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.7.0";
+    [ObservableProperty] private string _currentAppVersion = "1.8.0";
     [ObservableProperty] private string? _broadcastSourceStudentDeviceId;
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
@@ -353,12 +353,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         {
             ("Giám sát & Điều hành", new[]
             {
-                (NavigationSection.Overview, "Tổng quan", "\uE80F"),
-                (NavigationSection.Labs, "Phòng máy", "\uE7F4"),
-                (NavigationSection.Monitoring, "Giám sát", "\uE7B3"),
-                (NavigationSection.RemoteControl, "Điều khiển từ xa", "\uE962"),
-                (NavigationSection.MultiControl, "Đồng bộ thao tác", "\uE945"),
-                (NavigationSection.Broadcast, "Trình chiếu", "\uEC15")
+                (NavigationSection.Overview, "Giám sát & Điều khiển", "\uE7F4"),
+                (NavigationSection.MultiControl, "Đồng bộ thao tác", "\uE945")
             }),
             ("Chính sách & Bảo mật", new[]
             {
@@ -1015,11 +1011,16 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     private async Task BroadcastTeacherScreenAsync()
     {
         if (!EnsureLoggedIn()) return;
-        var targets = Machines.Select(m => m.DeviceId).ToList();
-        var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
-            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Màn hình Giáo viên", true, true));
+        var targets = Machines.Where(m => m.Status != MachineStatus.Offline).Select(m => m.DeviceId).ToList();
+        if (targets.Count == 0)
+        {
+            StatusBanner = "Chưa có máy học sinh trực tuyến để trình chiếu.";
+            return;
+        }
         BroadcastSourceStudentDeviceId = null;
         IsBroadcasting = true;
+        var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
+            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Màn hình Giáo viên", true, true));
         ApplyResults("Trình chiếu màn hình Giáo viên → cả lớp", res);
     }
 
@@ -1033,12 +1034,14 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             StatusBanner = "Vui lòng chọn trước 1 máy học sinh để trình chiếu cho cả lớp.";
             return;
         }
-        var targets = Machines.Where(m => m.DeviceId != source.DeviceId).Select(m => m.DeviceId).ToList();
+        var targets = Machines
+            .Where(m => m.DeviceId != source.DeviceId && m.Status != MachineStatus.Offline)
+            .Select(m => m.DeviceId).ToList();
         if (targets.Count == 0) targets = new List<string> { source.DeviceId };
-        var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
-            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.StudentScreen, $"Màn hình {source.MachineName}", true, true));
         BroadcastSourceStudentDeviceId = source.DeviceId;
         IsBroadcasting = true;
+        var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
+            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.StudentScreen, $"Màn hình {source.MachineName}", true, true));
         ApplyResults($"Trình chiếu {source.MachineName} → cả lớp", res);
     }
 
@@ -1296,21 +1299,42 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [RelayCommand]
     private async Task SendSelectedFileAsync()
     {
-        if (!EnsureLoggedIn() || string.IsNullOrWhiteSpace(SendFilePath) || !File.Exists(SendFilePath))
+        if (string.IsNullOrWhiteSpace(SendFilePath) || !File.Exists(SendFilePath))
         {
             StatusBanner = "Vui lòng chọn tệp hợp lệ để gửi xuống máy học sinh.";
             return;
         }
-        string destDir = SendFileDestination switch
+        await SendMultipleFilesAsync(new[] { SendFilePath }, SendFileDestination);
+    }
+
+    public async Task SendMultipleFilesAsync(IReadOnlyList<string> filePaths, string destinationKey)
+    {
+        if (!EnsureLoggedIn()) return;
+        var validFiles = filePaths.Where(File.Exists).Select(p => (p, Path.GetFileName(p))).ToList();
+        if (validFiles.Count == 0)
+        {
+            StatusBanner = "Vui lòng chọn tệp hợp lệ để gửi xuống máy học sinh.";
+            return;
+        }
+
+        string destDir = destinationKey switch
         {
             "Desktop" => @"%USERPROFILE%\Desktop",
             "Documents" => @"%USERPROFILE%\Documents",
+            "DriveD" => @"D:\TouchTechLab_BaiTap",
             _ => $@"D:\TouchTechLab_Shared\{(string.IsNullOrWhiteSpace(LinkedFolderName) ? "BaiTap_LienKet" : LinkedFolderName.Trim())}"
         };
-        string fileName = Path.GetFileName(SendFilePath);
-        var res = await _server.SendFilesToStudentsAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(),
-            new[] { (SendFilePath, fileName) }, destDir);
-        ApplyResults($"Gửi tệp '{fileName}' tới {SendFileDestination}", res);
+
+        string destLabel = destinationKey switch
+        {
+            "Desktop" => "Desktop",
+            "Documents" => "Documents",
+            "DriveD" => "Ổ đĩa D: (D:\\TouchTechLab_BaiTap)",
+            _ => "Thư mục dùng chung"
+        };
+
+        var res = await _server.SendFilesToStudentsAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), validFiles, destDir);
+        ApplyResults($"Gửi {validFiles.Count} tệp tới {destLabel}", res);
     }
 
     [RelayCommand]
