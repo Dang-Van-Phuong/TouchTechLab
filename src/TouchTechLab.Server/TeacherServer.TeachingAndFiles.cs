@@ -23,22 +23,36 @@ public sealed partial class TeacherServer
         IReadOnlyList<(string LocalFilePath, string RelativePath)> files,
         string destinationDirectoryOnStudent,
         bool createDirectoryIfMissing = true,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        Action<int, string>? onProgress = null)
     {
         RbacPolicy.EnsurePermission(session, Permission.DistributeCollectFiles, "Gửi tệp/thư mục xuống máy học sinh");
         var ids = deviceIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var results = new List<CommandExecutionResult>();
         const int chunkSize = 128 * 1024;
 
+        long totalBytesAll = 0;
+        var loadedFiles = new List<(string RelativePath, byte[] Data, string Sha256)>();
         foreach (var (localPath, relativePath) in files)
         {
             byte[] data = await File.ReadAllBytesAsync(localPath, ct).ConfigureAwait(false);
             string sha256 = PackageIntegrity.ComputeBytesSha256(data);
+            loadedFiles.Add((relativePath, data, sha256));
+            totalBytesAll += Math.Max(1, data.LongLength) * Math.Max(1, ids.Count);
+        }
 
+        long sentBytesAll = 0;
+        onProgress?.Invoke(0, $"Đang chuẩn bị gửi {loadedFiles.Count} tệp tới {ids.Count} máy...");
+
+        foreach (var (relativePath, data, sha256) in loadedFiles)
+        {
             var tasks = ids.Select(async deviceId =>
             {
                 if (!_clients.TryGetValue(deviceId, out var conn) || !conn.IsConnected)
                 {
+                    long done = Interlocked.Add(ref sentBytesAll, Math.Max(1, data.LongLength));
+                    int pct = (int)Math.Clamp(done * 100 / Math.Max(1, totalBytesAll), 0, 99);
+                    onProgress?.Invoke(pct, $"Đang gửi '{relativePath}' ({pct}%)...");
                     return new CommandExecutionResult(deviceId, deviceId, false, "Máy ngoại tuyến.", DateTime.UtcNow);
                 }
 
@@ -52,6 +66,7 @@ public sealed partial class TeacherServer
                     TimeSpan.FromSeconds(10), ct).ConfigureAwait(false);
                 if (!offerAck.Succeeded)
                 {
+                    Interlocked.Add(ref sentBytesAll, Math.Max(1, data.LongLength));
                     return new CommandExecutionResult(deviceId, conn.MachineName, false, offerAck.Message, DateTime.UtcNow);
                 }
 
@@ -63,12 +78,17 @@ public sealed partial class TeacherServer
                     conn.TryEnqueue(ProtocolFrame.FromJson(MessageType.FileTransferChunk,
                         new FileTransferChunkDto(transferId, idx++, Convert.ToBase64String(data, offset, len), isLast),
                         NextCorrelationId()));
+
+                    long done = Interlocked.Add(ref sentBytesAll, len);
+                    int pct = (int)Math.Clamp(done * 100 / Math.Max(1, totalBytesAll), 1, 99);
+                    onProgress?.Invoke(pct, $"Đang gửi '{relativePath}' — {pct}% ({ids.Count} máy)");
                 }
                 if (data.Length == 0)
                 {
                     conn.TryEnqueue(ProtocolFrame.FromJson(MessageType.FileTransferChunk,
                         new FileTransferChunkDto(transferId, 0, string.Empty, true),
                         NextCorrelationId()));
+                    Interlocked.Add(ref sentBytesAll, 1);
                 }
 
                 var doneAck = await conn.SendCommandAndWaitAckAsync(
@@ -87,6 +107,8 @@ public sealed partial class TeacherServer
             results.AddRange(await Task.WhenAll(tasks).ConfigureAwait(false));
         }
 
+        int okCount = results.Count(r => r.Succeeded);
+        onProgress?.Invoke(100, $"Hoàn tất gửi tệp: {okCount}/{results.Count} thành công (100%).");
         LogAudit(session, "SendFiles", $"{ids.Count} máy, {files.Count} tệp", true, $"Dest={destinationDirectoryOnStudent}");
         return results;
     }

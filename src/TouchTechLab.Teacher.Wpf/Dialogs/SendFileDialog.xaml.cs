@@ -6,16 +6,21 @@ namespace TouchTechLab.Teacher.Wpf.Dialogs;
 
 public partial class SendFileDialog : Window
 {
+    private readonly Func<IReadOnlyList<string>, string, Action<int, string>, Task>? _sendAsync;
+    private bool _isSending;
+
     public IReadOnlyList<string> SelectedFilePaths { get; private set; } = Array.Empty<string>();
     public string SelectedDestinationKey { get; private set; } = "Desktop";
 
-    public SendFileDialog()
+    public SendFileDialog(Func<IReadOnlyList<string>, string, Action<int, string>, Task>? sendAsync = null)
     {
         InitializeComponent();
+        _sendAsync = sendAsync;
     }
 
     private void OnPickFilesClick(object sender, RoutedEventArgs e)
     {
+        if (_isSending) return;
         var ofd = new OpenFileDialog
         {
             Title = "Chọn tệp để gửi xuống máy Học sinh",
@@ -33,22 +38,65 @@ public partial class SendFileDialog : Window
         }
     }
 
-    private void OnSendNowClick(object sender, RoutedEventArgs e)
+    private async void OnSendNowClick(object sender, RoutedEventArgs e)
     {
-        if (SelectedFilePaths.Count == 0) return;
+        if (_isSending || SelectedFilePaths.Count == 0) return;
 
         SelectedDestinationKey = DestDocumentsRadio.IsChecked == true ? "Documents"
             : DestDriveDRadio.IsChecked == true ? "DriveD"
             : DestSharedRadio.IsChecked == true ? "Shared"
             : "Desktop";
 
-        DialogResult = true;
-        Close();
+        if (_sendAsync is null)
+        {
+            DialogResult = true;
+            Close();
+            return;
+        }
+
+        _isSending = true;
+        SendNowButton.IsEnabled = false;
+        PickFilesButton.IsEnabled = false;
+        CancelButton.IsEnabled = false;
+        ProgressPanel.Visibility = Visibility.Visible;
+        TransferProgressBar.Value = 0;
+        ProgressPercentText.Text = "0%";
+        ProgressStatusText.Text = "Đang bắt đầu truyền tệp...";
+
+        try
+        {
+            await _sendAsync(SelectedFilePaths, SelectedDestinationKey, (pct, msg) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    TransferProgressBar.Value = Math.Clamp(pct, 0, 100);
+                    ProgressPercentText.Text = $"{Math.Clamp(pct, 0, 100)}%";
+                    ProgressStatusText.Text = msg;
+                });
+            });
+
+            TransferProgressBar.Value = 100;
+            ProgressPercentText.Text = "100%";
+            CancelButton.Content = "Hoàn tất";
+            CancelButton.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            ProgressStatusText.Text = $"Lỗi gửi tệp: {ex.Message}";
+            SendNowButton.IsEnabled = true;
+            PickFilesButton.IsEnabled = true;
+            CancelButton.IsEnabled = true;
+        }
+        finally
+        {
+            _isSending = false;
+        }
     }
 
     private void OnCancelClick(object sender, RoutedEventArgs e)
     {
-        DialogResult = false;
+        if (_isSending) return;
+        DialogResult = true;
         Close();
     }
 }

@@ -663,13 +663,14 @@ public partial class MainWindow : Window
         _viewModel.StatusBanner = "Đang trình chiếu Bảng trắng tương tác xuống lớp.";
     }
 
-    private async void OnQuickSendFileFromPopupClick(object sender, RoutedEventArgs e)
+    private void OnQuickSendFileFromPopupClick(object sender, RoutedEventArgs e)
     {
-        var dlg = new SendFileDialog { Owner = this };
-        if (dlg.ShowDialog() == true && dlg.SelectedFilePaths.Count > 0)
+        var dlg = new SendFileDialog((files, dest, onProgress) =>
+            _viewModel.SendMultipleFilesAsync(files, dest, onProgress))
         {
-            await _viewModel.SendMultipleFilesAsync(dlg.SelectedFilePaths, dlg.SelectedDestinationKey);
-        }
+            Owner = this
+        };
+        dlg.ShowDialog();
     }
 
     private async Task RunTeacherBroadcastPumpLoopAsync(CancellationToken ct)

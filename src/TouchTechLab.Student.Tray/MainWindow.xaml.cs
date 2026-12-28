@@ -455,6 +455,17 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath)) return;
         try
         {
+            // Chuyển đổi sang BMP trong LocalAppData của người dùng hiện tại để Windows 10/11 luôn áp dụng thành công kể cả ảnh PNG
+            string localDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "TouchTechLab", "Wallpaper");
+            Directory.CreateDirectory(localDir);
+            string bmpPath = Path.Combine(localDir, "active_wallpaper.bmp");
+            using (var img = System.Drawing.Image.FromFile(imagePath))
+            {
+                img.Save(bmpPath, System.Drawing.Imaging.ImageFormat.Bmp);
+            }
+
             using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", writable: true);
             if (key is not null)
             {
@@ -467,10 +478,11 @@ public partial class MainWindow : Window
                     WallpaperFitStyle.Tile => ("0", "1"),
                     _ => ("10", "0")
                 };
+                key.SetValue("Wallpaper", bmpPath);
                 key.SetValue("WallpaperStyle", wpStyle);
                 key.SetValue("TileWallpaper", tile);
             }
-            SystemParametersInfo(0x0014, 0, imagePath, 0x01 | 0x02);
+            SystemParametersInfo(0x0014, 0, bmpPath, 0x01 | 0x02);
         }
         catch { }
     }

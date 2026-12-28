@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.9.0";
+    [ObservableProperty] private string _currentAppVersion = "1.9.1";
     [ObservableProperty] private string? _broadcastSourceStudentDeviceId;
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
@@ -1312,7 +1312,10 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         await SendMultipleFilesAsync(new[] { SendFilePath }, SendFileDestination);
     }
 
-    public async Task SendMultipleFilesAsync(IReadOnlyList<string> filePaths, string destinationKey)
+    public async Task SendMultipleFilesAsync(
+        IReadOnlyList<string> filePaths,
+        string destinationKey,
+        Action<int, string>? onProgress = null)
     {
         if (!EnsureLoggedIn()) return;
         var validFiles = filePaths.Where(File.Exists).Select(p => (p, Path.GetFileName(p))).ToList();
@@ -1338,7 +1341,9 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             _ => "Thư mục dùng chung"
         };
 
-        var res = await _server.SendFilesToStudentsAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline(), validFiles, destDir);
+        var res = await _server.SendFilesToStudentsAsync(
+            CurrentSession!, GetTargetDeviceIdsOrAllOnline(), validFiles, destDir,
+            createDirectoryIfMissing: true, onProgress: onProgress);
         ApplyResults($"Gửi {validFiles.Count} tệp tới {destLabel}", res);
     }
 
@@ -1543,15 +1548,16 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         if (!BroadcastGameToStudents || CurrentSession is null) return;
         var targets = GameAudienceAllOnline
-            ? Machines.Where(m => m.Status == MachineStatus.Online || m.Status == MachineStatus.Locked).Select(m => m.DeviceId).ToList()
-            : Machines.Where(m => m.IsSelected).Select(m => m.DeviceId).ToList();
+            ? Machines.Where(m => m.Status != MachineStatus.Offline).Select(m => m.DeviceId).ToList()
+            : Machines.Where(m => m.IsSelected && m.Status != MachineStatus.Offline).Select(m => m.DeviceId).ToList();
 
         if (targets.Count == 0) return;
 
-        await _server.StartBroadcastAsync(CurrentSession, targets,
-            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Trò chơi Random học sinh", true, false));
+        BroadcastSourceStudentDeviceId = null;
         IsBroadcasting = true;
-        StatusBanner = $"Đang trình chiếu trò chơi Random xuống {targets.Count} máy học sinh.";
+        await _server.StartBroadcastAsync(CurrentSession, targets,
+            new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Trình chiếu từ Giáo viên", true, false));
+        StatusBanner = $"Đang trình chiếu xuống {targets.Count} máy học sinh.";
     }
 
     public async Task StopRandomGameBroadcastAsync()
