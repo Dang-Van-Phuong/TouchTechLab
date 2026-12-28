@@ -558,6 +558,7 @@
                           <Grid>
                             <Image Source="{Binding LatestThumbnailBytes, Converter={StaticResource BytesToImage}}"
                                    Stretch="UniformToFill"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
                                    Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NotNullToVis}}" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                         Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NullToVis}}">

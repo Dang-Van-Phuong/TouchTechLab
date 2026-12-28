@@ -305,6 +305,21 @@ public partial class MainWindow : Window
                 }
                 catch { }
                 break;
+            case "StreamConfig":
+                try
+                {
+                    var cfg = JsonSerializer.Deserialize<TouchTechLab.Protocol.ScreenStreamConfigDto>(msg.PayloadJson);
+                    if (cfg is not null)
+                    {
+                        _captureDisplayIndex = cfg.DisplayIndex;
+                        _captureMaxWidth = Math.Clamp(cfg.MaxWidth, 240, 3840);
+                        _captureMaxHeight = Math.Clamp(cfg.MaxHeight, 135, 2160);
+                        _captureQuality = Math.Clamp(cfg.JpegQuality, 35, 95);
+                        _captureIntervalMs = Math.Clamp((int)(1000.0 / Math.Max(0.5, cfg.TargetFps)), 30, 2000);
+                    }
+                }
+                catch { }
+                break;
             case "RemoteInput":
                 try
                 {
@@ -318,6 +333,12 @@ public partial class MainWindow : Window
                 break;
         }
     }
+
+    private volatile int _captureDisplayIndex;
+    private volatile int _captureMaxWidth = 480;
+    private volatile int _captureMaxHeight = 270;
+    private volatile int _captureQuality = 72;
+    private volatile int _captureIntervalMs = 350;
 
     private BroadcastViewerWindow? _broadcastViewer;
 
@@ -490,9 +511,10 @@ public partial class MainWindow : Window
             {
                 if (_pipe is { IsConnected: true })
                 {
-                    // Full HD 1920x1080 cho chất lượng sắc nét khi xem và điều khiển trực tiếp
-                    var frame = _session1Capturer.CaptureDisplay(0, 1920, 1080, 82);
-                    if (frame.ImageBytes.Length > 0)
+                    // Dual-Stream động (NetSupport-class): Thumbnail nhẹ cho lưới 55+ máy, Full HD 30 FPS khi GV mở xem/điều khiển
+                    var frame = _session1Capturer.CaptureDisplayIfChanged(
+                        _captureDisplayIndex, _captureMaxWidth, _captureMaxHeight, _captureQuality);
+                    if (frame is not null && frame.ImageBytes.Length > 0)
                     {
                         await SendToServiceAsync("ScreenFrame", new
                         {
@@ -505,12 +527,12 @@ public partial class MainWindow : Window
                         }).ConfigureAwait(false);
                     }
                 }
-                await Task.Delay(120, ct).ConfigureAwait(false);
+                await Task.Delay(_captureIntervalMs, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { break; }
             catch
             {
-                try { await Task.Delay(400, ct).ConfigureAwait(false); } catch { break; }
+                try { await Task.Delay(300, ct).ConfigureAwait(false); } catch { break; }
             }
         }
     }

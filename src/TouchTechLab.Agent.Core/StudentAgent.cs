@@ -48,10 +48,12 @@ public sealed class StudentAgent : IAsyncDisposable
     public PersistentLockState CurrentLockState => _activePolicy.LockState;
     public MultiControlSessionState MultiControlState => _multiControlState;
     public AutoUpdateManager UpdateManager => _updateManager;
+    public ScreenStreamConfigDto CurrentStreamConfig => _streamConfig;
 
     public event Action<bool>? ConnectionStateChanged;
     public event Action<PersistentLockState>? LockStateChanged;
     public event Action<NotificationDto>? NotificationReceived;
+    public event Action<ScreenStreamConfigDto>? StreamConfigChanged;
     public event Action<BroadcastStartDto>? BroadcastStarted;
     public event Action<BroadcastFrameDto>? BroadcastFrameReceived;
     public event Action<WhiteboardStrokeDto>? WhiteboardStrokeReceived;
@@ -392,7 +394,7 @@ public sealed class StudentAgent : IAsyncDisposable
     {
         var (targetHost, targetPort) = await ResolveServerEndpointAsync(ct).ConfigureAwait(false);
 
-        using var tcp = new TcpClient { NoDelay = true };
+        using var tcp = new TcpClient { NoDelay = true, SendBufferSize = 262144, ReceiveBufferSize = 262144 };
         await tcp.ConnectAsync(targetHost, targetPort, ct).ConfigureAwait(false);
 
         using var ssl = new SslStream(tcp.GetStream(), false, ValidateServerCertificate);
@@ -520,6 +522,7 @@ public sealed class StudentAgent : IAsyncDisposable
 
     private async Task RunScreenStreamLoopAsync(CancellationToken ct)
     {
+        long lastSentSeq = -1;
         while (!ct.IsCancellationRequested)
         {
             try
@@ -531,10 +534,16 @@ public sealed class StudentAgent : IAsyncDisposable
                     continue;
                 }
 
-                int intervalMs = Math.Clamp((int)(1000.0 / Math.Max(0.2, cfg.TargetFps)), 40, 5000);
+                int intervalMs = Math.Clamp((int)(1000.0 / Math.Max(0.2, cfg.TargetFps)), 25, 5000);
                 await Task.Delay(intervalMs, ct).ConfigureAwait(false);
 
                 var captured = _screenCapturer.CaptureDisplay(cfg.DisplayIndex, cfg.MaxWidth, cfg.MaxHeight, cfg.JpegQuality);
+                if (captured.ImageBytes.Length == 0 || captured.SequenceNumber == lastSentSeq)
+                {
+                    continue;
+                }
+                lastSentSeq = captured.SequenceNumber;
+
                 var dto = new ScreenFramePacketDto(
                     _options.DeviceId,
                     captured.DisplayIndex,
@@ -566,6 +575,7 @@ public sealed class StudentAgent : IAsyncDisposable
             case MessageType.ScreenStreamConfig:
             {
                 _streamConfig = frame.DeserializeJson<ScreenStreamConfigDto>();
+                StreamConfigChanged?.Invoke(_streamConfig);
                 SendAck(frame.CorrelationId, true, "Đã cập nhật cấu hình luồng màn hình.");
                 break;
             }

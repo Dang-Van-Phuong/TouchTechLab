@@ -29,9 +29,10 @@ public partial class ClientViewWindow : Window
         _machine = machine;
         _viewModel = viewModel;
         DataContext = machine;
-        Title = $"TouchTech Lab — {machine.MachineName} (Client View — Full HD)";
+        Title = $"TouchTech Lab — {machine.MachineName} (Client View — Full HD 30 FPS)";
         _machine.IsRemoteControlled = true;
         ActiveModeBadge.Text = "Chế độ: Share (Cùng điều khiển)";
+        Loaded += async (_, _) => await SwitchStudentStreamProfileAsync(fullView: true);
         Closed += (_, _) =>
         {
             if (_mode == ClientViewMode.Control)
@@ -39,7 +40,21 @@ public partial class ClientViewWindow : Window
                 _ = SendInputLockAsync(false);
             }
             _machine.IsRemoteControlled = false;
+            _ = SwitchStudentStreamProfileAsync(fullView: false);
         };
+    }
+
+    private async Task SwitchStudentStreamProfileAsync(bool fullView)
+    {
+        if (_viewModel.CurrentSession is null) return;
+        try
+        {
+            var cfg = fullView
+                ? TouchTechLab.Server.AdaptiveStreamPolicy.ComputeFullViewConfig(avgRttMs: 5)
+                : TouchTechLab.Server.AdaptiveStreamPolicy.ComputeThumbnailConfig(Math.Max(1, _viewModel.Machines.Count), avgRttMs: 5);
+            await _viewModel.Server.ConfigureScreenMonitoringAsync(_viewModel.CurrentSession, new[] { _machine.DeviceId }, cfg);
+        }
+        catch { }
     }
 
     private async Task SendInputLockAsync(bool lockStudentInput)
@@ -125,16 +140,21 @@ public partial class ClientViewWindow : Window
 
     private (double nx, double ny) GetNormalizedPoint(MouseEventArgs e)
     {
-        var pos = e.GetPosition(ScreenHostGrid);
-        double w = Math.Max(1, ScreenHostGrid.ActualWidth);
-        double h = Math.Max(1, ScreenHostGrid.ActualHeight);
+        // Đo trực tiếp trên LiveScreenImage (không đo trên khung viền đen) để bấm chuột chính xác từng pixel
+        UIElement target = LiveScreenImage.ActualWidth > 1 && LiveScreenImage.ActualHeight > 1
+            ? LiveScreenImage
+            : ScreenHostGrid;
+        var pos = e.GetPosition(target);
+        double w = target is FrameworkElement fe ? Math.Max(1, fe.ActualWidth) : 1;
+        double h = target is FrameworkElement fe2 ? Math.Max(1, fe2.ActualHeight) : 1;
         return (Math.Clamp(pos.X / w, 0, 1), Math.Clamp(pos.Y / h, 0, 1));
     }
 
     private async void OnScreenMouseMove(object sender, MouseEventArgs e)
     {
         if (!CanSendInput) return;
-        if ((DateTime.UtcNow - _lastMoveSentUtc).TotalMilliseconds < 35) return;
+        // 83 Hz (12ms) cho chuyển động chuột siêu mượt gần như thao tác trực tiếp
+        if ((DateTime.UtcNow - _lastMoveSentUtc).TotalMilliseconds < 12) return;
         _lastMoveSentUtc = DateTime.UtcNow;
         var (nx, ny) = GetNormalizedPoint(e);
         try

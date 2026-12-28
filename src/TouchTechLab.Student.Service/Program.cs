@@ -60,6 +60,7 @@ public sealed class StudentAgentWorker : BackgroundService
             _ = _ipcServer.SendToTrayAsync("TamperProtectionState", new { tp.Enabled, tp.BlockTaskManager, tp.ProtectServiceStop });
         };
         _agent.NotificationReceived += note => _ = _ipcServer.SendToTrayAsync("Notification", note);
+        _agent.StreamConfigChanged += cfg => _ = _ipcServer.SendToTrayAsync("StreamConfig", cfg);
         _agent.BroadcastStarted += b => _ = _ipcServer.SendToTrayAsync("BroadcastStart", b);
         _agent.BroadcastFrameReceived += f => _ = _ipcServer.SendToTrayAsync("BroadcastFrame", f);
         _agent.WhiteboardStrokeReceived += s => _ = _ipcServer.SendToTrayAsync("WhiteboardStroke", s);
@@ -127,6 +128,7 @@ public sealed class StudentAgentWorker : BackgroundService
                     _ = _ipcServer.SendToTrayAsync("TamperProtectionState", new { tp.Enabled, tp.BlockTaskManager, tp.ProtectServiceStop });
                     _ = _ipcServer.SendToTrayAsync("DriveFreezeState", _agent.ActivePolicy.DriveFreeze);
                     _ = _ipcServer.SendToTrayAsync("LockState", _agent.ActivePolicy.LockState);
+                    _ = _ipcServer.SendToTrayAsync("StreamConfig", _agent.CurrentStreamConfig);
                     break;
                 case "AdminOpenAttempt":
                     string openPwd = doc.RootElement.GetProperty("Password").GetString() ?? string.Empty;

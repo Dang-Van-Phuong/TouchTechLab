@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.8.0";
+    [ObservableProperty] private string _currentAppVersion = "1.9.0";
     [ObservableProperty] private string? _broadcastSourceStudentDeviceId;
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
@@ -413,14 +413,19 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             UpsertMachineVm(dev);
             OnPropertyChanged(nameof(ConnectionSummary));
         });
-        _server.ScreenFrameReceived += frame => _uiDispatch(() =>
+        _server.ScreenFrameReceived += frame =>
         {
-            var vm = Machines.FirstOrDefault(m => m.DeviceId == frame.DeviceId);
-            if (vm is not null && !string.IsNullOrEmpty(frame.ImageBase64))
+            if (string.IsNullOrEmpty(frame.ImageBase64)) return;
+            byte[] decoded;
+            try { decoded = Convert.FromBase64String(frame.ImageBase64); }
+            catch { return; }
+
+            _uiDispatch(() =>
             {
-                try { vm.LatestThumbnailBytes = Convert.FromBase64String(frame.ImageBase64); } catch { }
-            }
-        });
+                var vm = Machines.FirstOrDefault(m => m.DeviceId == frame.DeviceId);
+                if (vm is not null) vm.LatestThumbnailBytes = decoded;
+            });
+        };
         _server.ChatMessageReceived += msg => _uiDispatch(() => ChatMessages.Add(msg));
         _server.HelpRequestReceived += req => _uiDispatch(() =>
         {
@@ -1230,7 +1235,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             StatusBanner = "Đã làm mới danh sách. Chưa có máy học sinh trực tuyến.";
             return;
         }
-        var streamCfg = new ScreenStreamConfigDto(true, 0, 960, 540, 72, 10.0, true);
+        var streamCfg = AdaptiveStreamPolicy.ComputeThumbnailConfig(targets.Count, avgRttMs: 5);
         await _server.ConfigureScreenMonitoringAsync(CurrentSession!, targets, streamCfg);
         var res = await _server.CaptureScreenshotAsync(CurrentSession!, targets);
         ApplyResults($"Làm mới & kết nối luồng màn hình tốc độ cao ({targets.Count} máy)", res);

@@ -3,8 +3,9 @@ using TouchTechLab.Protocol;
 namespace TouchTechLab.Server;
 
 /// <summary>
-/// Automatically tunes screen thumbnail resolution, JPEG quality, and FPS based on
-/// concurrent online machine count (1 to 100+) and measured LAN RTT.
+/// NetSupport-class Dual-Stream Adaptive Bandwidth Engine:
+/// - Thumbnail Grid (1 to 100+ PCs): crisp low-bandwidth stream (400-480px @ 1.5-3 FPS) + pixel-diff skipping.
+/// - Active ClientView / Remote Control: instant switch to Native Full HD 1920x1080 @ 30 FPS (Q90) for razor-sharp text & zero-lag control.
 /// </summary>
 public static class AdaptiveStreamPolicy
 {
@@ -12,20 +13,20 @@ public static class AdaptiveStreamPolicy
     {
         (int w, int h, int q, double fps) = concurrentMachines switch
         {
-            <= 15 => (480, 270, 62, 3.0),
-            <= 50 => (320, 180, 52, 1.5),
-            _ => (240, 135, 45, 0.8)
+            <= 20 => (480, 270, 72, 3.0),
+            <= 60 => (400, 225, 68, 2.0),
+            _ => (320, 180, 62, 1.2)
         };
 
         if (avgRttMs > 150)
         {
-            q = Math.Max(30, q - 15);
-            fps = Math.Max(0.4, Math.Round(fps * 0.5, 2));
+            q = Math.Max(40, q - 15);
+            fps = Math.Max(0.5, Math.Round(fps * 0.5, 2));
         }
         else if (avgRttMs > 60)
         {
-            q = Math.Max(35, q - 8);
-            fps = Math.Max(0.5, Math.Round(fps * 0.75, 2));
+            q = Math.Max(48, q - 8);
+            fps = Math.Max(0.8, Math.Round(fps * 0.75, 2));
         }
 
         return new ScreenStreamConfigDto(
@@ -40,10 +41,10 @@ public static class AdaptiveStreamPolicy
 
     public static ScreenStreamConfigDto ComputeFullViewConfig(double avgRttMs, int displayIndex = 0)
     {
-        int q = avgRttMs > 120 ? 55 : avgRttMs > 50 ? 70 : 82;
-        double fps = avgRttMs > 120 ? 10.0 : avgRttMs > 50 ? 18.0 : 25.0;
-        int maxW = avgRttMs > 120 ? 1024 : 1280;
-        int maxH = avgRttMs > 120 ? 576 : 720;
+        int q = avgRttMs > 120 ? 74 : avgRttMs > 50 ? 82 : 90;
+        double fps = avgRttMs > 120 ? 15.0 : avgRttMs > 50 ? 22.0 : 30.0;
+        int maxW = avgRttMs > 120 ? 1280 : avgRttMs > 50 ? 1600 : 1920;
+        int maxH = avgRttMs > 120 ? 720 : avgRttMs > 50 ? 900 : 1080;
 
         return new ScreenStreamConfigDto(
             Enabled: true,

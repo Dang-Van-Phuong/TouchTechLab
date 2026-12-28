@@ -125,6 +125,7 @@
         <Image x:Name="LiveScreenImage"
                Source="{Binding LatestThumbnailBytes, Converter={StaticResource BytesToImage}}"
                Stretch="Uniform"
+               RenderOptions.BitmapScalingMode="HighQuality"
                Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NotNullToVis}}" />
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                     Visibility="{Binding LatestThumbnailBytes, Converter={StaticResource NullToVis}}">

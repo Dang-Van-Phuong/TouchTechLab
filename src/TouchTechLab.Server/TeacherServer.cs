@@ -231,6 +231,8 @@ public sealed partial class TeacherServer : IAsyncDisposable
             {
                 var tcpClient = await _tcpListener.AcceptTcpClientAsync(ct).ConfigureAwait(false);
                 tcpClient.NoDelay = true;
+                tcpClient.SendBufferSize = 262144;
+                tcpClient.ReceiveBufferSize = 262144;
                 _ = Task.Run(() => HandleIncomingClientAsync(tcpClient, ct), ct);
             }
             catch (OperationCanceledException) { break; }
