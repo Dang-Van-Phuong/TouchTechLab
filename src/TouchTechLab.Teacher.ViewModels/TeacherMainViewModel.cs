@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.4.0";
+    [ObservableProperty] private string _currentAppVersion = "1.4.1";
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
 
@@ -201,7 +201,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
     // Student Toolbar Toggle & Floor Plan Designer
     [ObservableProperty] private bool _isStudentToolbarEnabled;
-    public string StudentToolbarButtonLabel => IsStudentToolbarEnabled ? "Toolbar HS: Bật" : "Toolbar HS: Tắt";
+    public string StudentToolbarButtonLabel => IsStudentToolbarEnabled ? "Toolbar HS: Bật" : "Toolbar HS: Ẩn";
     [ObservableProperty] private bool _isFloorPlanEditMode;
 
     // Interactive Blocked Websites & Blocked Apps lists
@@ -1711,6 +1711,20 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         AppPolicyMode = ApplicationPolicyMode.BlockList;
         AppListText = string.Join(Environment.NewLine, BlockedApps);
         await ApplyApplicationPolicyAsync();
+    }
+
+    [RelayCommand]
+    private async Task MuteStudentAudioAsync()
+    {
+        MuteAudio = true;
+        await ApplyDeviceControlAsync();
+    }
+
+    [RelayCommand]
+    private async Task UnmuteStudentAudioAsync()
+    {
+        MuteAudio = false;
+        await ApplyDeviceControlAsync();
     }
 
     private bool EnsureLoggedIn()
