@@ -49,10 +49,12 @@ Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""TouchTe
 Filename: "{app}\Teacher\TouchTechLab.Teacher.exe"; Description: "Khởi chạy TouchTech Lab Giáo viên"; Flags: nowait postinstall skipifsilent; Check: IsTeacherMode
 
 ; --- STUDENT MODE: Provision LAN link + PBKDF2 Admin Exit Password, harden & start Service ---
+Filename: "netsh.exe"; Parameters: "advfirewall firewall delete rule name=""TouchTechLab_Student_Discovery"""; Flags: runhidden waituntilterminated; Check: IsStudentMode
+Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""TouchTechLab_Student_Discovery"" dir=in action=allow program=""{app}\Student\Service\TouchTechLab.Student.Service.exe"" profile=any"; Flags: runhidden waituntilterminated; Check: IsStudentMode
 Filename: "{app}\Student\Service\TouchTechLab.Student.Service.exe"; Parameters: "{code:GetProvisionArgs}"; Flags: runhidden waituntilterminated; Check: IsStudentMode
 Filename: "sc.exe"; Parameters: "stop TouchTechLabStudentService"; Flags: runhidden waituntilterminated; Check: IsStudentMode
 Filename: "sc.exe"; Parameters: "delete TouchTechLabStudentService"; Flags: runhidden waituntilterminated; Check: IsStudentMode
-Filename: "sc.exe"; Parameters: "create TouchTechLabStudentService binPath= ""\""{app}\Student\Service\TouchTechLab.Student.Service.exe\"""" start= auto DisplayName= ""TouchTech Lab Student Service"""; Flags: runhidden waituntilterminated; Check: IsStudentMode
+Filename: "sc.exe"; Parameters: "create TouchTechLabStudentService binPath= ""{app}\Student\Service\TouchTechLab.Student.Service.exe"" start= auto DisplayName= ""TouchTech Lab Student Service"""; Flags: runhidden waituntilterminated; Check: IsStudentMode
 Filename: "sc.exe"; Parameters: "failure TouchTechLabStudentService reset= 60 actions= restart/3000/restart/5000/restart/10000"; Flags: runhidden waituntilterminated; Check: IsStudentMode
 Filename: "sc.exe"; Parameters: "sdset TouchTechLabStudentService D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;AU)"; Flags: runhidden waituntilterminated; Check: IsStudentMode
 Filename: "sc.exe"; Parameters: "start TouchTechLabStudentService"; Flags: runhidden waituntilterminated; Check: IsStudentMode

@@ -44,7 +44,11 @@ public sealed class StudentAgentWorker : BackgroundService
         _agent.ConnectionStateChanged += connected =>
         {
             _logger.LogInformation("TouchTech Lab Student Agent connection state: {Connected}", connected);
-            _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = connected, Server = options.ServerHost });
+            _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = connected, Server = options.RoomName, Detail = _agent.LastConnectionDetail });
+        };
+        _agent.ConnectionDetailChanged += detail =>
+        {
+            _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = _agent.IsConnected, Server = options.RoomName, Detail = detail });
         };
         _agent.LockStateChanged += lockState => _ = _ipcServer.SendToTrayAsync("LockState", lockState);
         _agent.DriveFreezeChanged += df => _ = _ipcServer.SendToTrayAsync("DriveFreezeState", df);
@@ -108,7 +112,7 @@ public sealed class StudentAgentWorker : BackgroundService
             {
                 case "RequestInitialState":
                     var tp = _agent.ActivePolicy.TamperProtection;
-                    _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = _agent.IsConnected, Server = _agent.Options.RoomName });
+                    _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = _agent.IsConnected, Server = _agent.Options.RoomName, Detail = _agent.LastConnectionDetail });
                     _ = _ipcServer.SendToTrayAsync("TamperProtectionState", new { tp.Enabled, tp.BlockTaskManager, tp.ProtectServiceStop });
                     _ = _ipcServer.SendToTrayAsync("DriveFreezeState", _agent.ActivePolicy.DriveFreeze);
                     _ = _ipcServer.SendToTrayAsync("LockState", _agent.ActivePolicy.LockState);

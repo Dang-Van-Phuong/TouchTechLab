@@ -142,7 +142,12 @@ public partial class MainWindow : Window
                 using (var doc = JsonDocument.Parse(msg.PayloadJson))
                 {
                     bool connected = doc.RootElement.TryGetProperty("Connected", out var cProp) && cProp.GetBoolean();
+                    string room = doc.RootElement.TryGetProperty("Server", out var sProp) ? (sProp.GetString() ?? "") : "";
+                    string detail = doc.RootElement.TryGetProperty("Detail", out var dProp) ? (dProp.GetString() ?? "") : "";
                     StatusText.Text = connected ? "Đã kết nối Giáo viên" : "Đang chờ kết nối lại...";
+                    ConnectionDetailText.Text = connected
+                        ? $"Phòng: {room} — Đang hoạt động bình thường"
+                        : (string.IsNullOrWhiteSpace(detail) ? $"Phòng: {room} — Đang tìm máy Giáo viên trên mạng LAN..." : detail);
                 }
                 break;
             case "Notification":

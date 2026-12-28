@@ -18,10 +18,11 @@
       <StackPanel>
         <DockPanel>
           <Border DockPanel.Dock="Right" Background="#DCFCE7" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
-            <TextBlock x:Name="StatusText" Text="Đang giám sát" FontSize="13" FontWeight="SemiBold" Foreground="#16A34A" />
+            <TextBlock x:Name="StatusText" Text="Đang kết nối..." FontSize="13" FontWeight="SemiBold" Foreground="#16A34A" />
           </Border>
           <TextBlock Text="TouchTech Lab" FontSize="18" FontWeight="SemiBold" Foreground="#292524" VerticalAlignment="Center" />
         </DockPanel>
+        <TextBlock x:Name="ConnectionDetailText" Text="Đang kiểm tra kết nối tới dịch vụ máy học sinh..." FontSize="12.5" Foreground="#78716C" Margin="0,6,0,0" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
           <Border x:Name="FreezeBadge" Visibility="Collapsed" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="0,0,6,0">
             <TextBlock x:Name="FreezeBadgeText" Text="Đóng băng ổ đĩa" FontSize="12" FontWeight="SemiBold" Foreground="#2563EB" />

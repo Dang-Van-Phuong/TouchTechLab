@@ -272,10 +272,18 @@ public sealed class StudentAgent : IAsyncDisposable
     }
 
     public AgentOptions Options => _options;
+    public string LastConnectionDetail { get; private set; } = "Đang khởi tạo kết nối...";
+    public event Action<string>? ConnectionDetailChanged;
 
-    private static List<IPEndPoint> GetDiscoveryBroadcastTargets(int port)
+    private void ReportDetail(string detail)
     {
-        var targets = new List<IPEndPoint>();
+        LastConnectionDetail = detail;
+        ConnectionDetailChanged?.Invoke(detail);
+    }
+
+    private static List<(IPAddress LocalIp, IPEndPoint Target)> GetPerNicBroadcastProbes(int port)
+    {
+        var probes = new List<(IPAddress, IPEndPoint)>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         try
         {
@@ -292,69 +300,92 @@ public sealed class StudentAgent : IAsyncDisposable
                     {
                         byte[] bcast = new byte[4];
                         for (int i = 0; i < 4; i++) bcast[i] = (byte)(ipBytes[i] | ~maskBytes[i]);
-                        var addr = new IPAddress(bcast);
-                        if (seen.Add(addr.ToString()))
-                            targets.Add(new IPEndPoint(addr, port));
+                        var bcastAddr = new IPAddress(bcast);
+                        if (seen.Add($"{uni.Address}->{bcastAddr}"))
+                            probes.Add((uni.Address, new IPEndPoint(bcastAddr, port)));
+                        if (seen.Add($"{uni.Address}->255.255.255.255"))
+                            probes.Add((uni.Address, new IPEndPoint(IPAddress.Broadcast, port)));
                     }
                 }
             }
         }
         catch { }
 
-        if (seen.Add("255.255.255.255"))
-            targets.Add(new IPEndPoint(IPAddress.Broadcast, port));
-        if (seen.Add("127.0.0.1"))
-            targets.Add(new IPEndPoint(IPAddress.Loopback, port));
-        return targets;
+        probes.Add((IPAddress.Loopback, new IPEndPoint(IPAddress.Loopback, port)));
+        return probes;
     }
 
     private async Task<(string Host, int Port)> ResolveServerEndpointAsync(CancellationToken ct)
     {
+        string room = string.IsNullOrWhiteSpace(_options.RoomName) ? "PHONG-MAY-01" : _options.RoomName.Trim();
         bool autoDiscover = string.IsNullOrWhiteSpace(_options.ServerHost)
             || _options.ServerHost.Equals("AUTO", StringComparison.OrdinalIgnoreCase);
 
         if (!autoDiscover)
+        {
+            ReportDetail($"Đang kết nối tới {_options.ServerHost}:{_options.ServerPort} (Phòng {room})...");
             return (_options.ServerHost, _options.ServerPort);
+        }
 
-        string room = string.IsNullOrWhiteSpace(_options.RoomName) ? "PHONG-MAY-01" : _options.RoomName.Trim();
+        ReportDetail($"Đang tìm phòng '{room}' trong mạng LAN...");
         byte[] probe = Encoding.UTF8.GetBytes($"TTL_DISCOVER|{room}");
+        var nicProbes = GetPerNicBroadcastProbes(_options.DiscoveryUdpPort);
 
-        using var udp = new UdpClient();
-        udp.EnableBroadcast = true;
-        udp.Client.Bind(new IPEndPoint(IPAddress.Any, 0));
-
-        foreach (var target in GetDiscoveryBroadcastTargets(_options.DiscoveryUdpPort))
+        var clients = new List<UdpClient>();
+        try
         {
-            try
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(2.5));
+
+            var receiveTasks = new List<Task<UdpReceiveResult>>();
+            foreach (var group in nicProbes.GroupBy(p => p.LocalIp))
             {
-                await udp.SendAsync(probe, target, ct).ConfigureAwait(false);
+                try
+                {
+                    var udp = new UdpClient(new IPEndPoint(group.Key, 0));
+                    udp.EnableBroadcast = true;
+                    clients.Add(udp);
+                    foreach (var item in group)
+                    {
+                        try { await udp.SendAsync(probe, item.Target, timeoutCts.Token).ConfigureAwait(false); } catch { }
+                    }
+                    receiveTasks.Add(udp.ReceiveAsync(timeoutCts.Token).AsTask());
+                }
+                catch { }
             }
-            catch { }
+
+            while (receiveTasks.Count > 0 && !timeoutCts.IsCancellationRequested)
+            {
+                var completed = await Task.WhenAny(receiveTasks).ConfigureAwait(false);
+                receiveTasks.Remove(completed);
+                UdpReceiveResult received;
+                try { received = await completed.ConfigureAwait(false); }
+                catch { continue; }
+
+                var beacon = JsonSerializer.Deserialize<DiscoveryBeaconDto>(received.Buffer, ProtocolFrame.JsonOptions);
+                if (beacon is null || beacon.TcpPort <= 0)
+                    continue;
+
+                if (string.Equals(beacon.ServerName, room, StringComparison.OrdinalIgnoreCase))
+                {
+                    string host = received.RemoteEndPoint.Address.IsIPv4MappedToIPv6
+                        ? received.RemoteEndPoint.Address.MapToIPv4().ToString()
+                        : received.RemoteEndPoint.Address.ToString();
+                    if (string.IsNullOrWhiteSpace(host) || host == "0.0.0.0")
+                        host = beacon.ServerIp;
+                    ReportDetail($"Đã thấy phòng '{room}' tại {host}:{beacon.TcpPort}, đang bắt tay TLS...");
+                    return (host, beacon.TcpPort);
+                }
+            }
+        }
+        finally
+        {
+            foreach (var c in clients) { try { c.Dispose(); } catch { } }
         }
 
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeoutCts.CancelAfter(TimeSpan.FromSeconds(2.5));
-
-        while (!timeoutCts.IsCancellationRequested)
-        {
-            var received = await udp.ReceiveAsync(timeoutCts.Token).ConfigureAwait(false);
-            var beacon = JsonSerializer.Deserialize<DiscoveryBeaconDto>(received.Buffer, ProtocolFrame.JsonOptions);
-            if (beacon is null || beacon.TcpPort <= 0)
-                continue;
-
-            if (string.Equals(beacon.ServerName, room, StringComparison.OrdinalIgnoreCase))
-            {
-                // Always prefer the actual responding LAN IP from RemoteEndPoint over beacon.ServerIp (avoids virtual NICs)
-                string host = received.RemoteEndPoint.Address.IsIPv4MappedToIPv6
-                    ? received.RemoteEndPoint.Address.MapToIPv4().ToString()
-                    : received.RemoteEndPoint.Address.ToString();
-                if (string.IsNullOrWhiteSpace(host) || host == "0.0.0.0")
-                    host = beacon.ServerIp;
-                return (host, beacon.TcpPort);
-            }
-        }
-
-        throw new TimeoutException($"Không tìm thấy máy Giáo viên cho phòng '{room}' trong mạng LAN.");
+        string msg = $"Chưa thấy máy Giáo viên phòng '{room}' trên LAN (UDP {_options.DiscoveryUdpPort}).";
+        ReportDetail(msg);
+        throw new TimeoutException(msg);
     }
 
     private async Task RunSingleConnectionSessionAsync(CancellationToken ct, Action onAuthenticated)
