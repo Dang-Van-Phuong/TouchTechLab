@@ -41,9 +41,11 @@ Name: "{group}\TouchTech Lab"; Filename: "{app}\Teacher\TouchTechLab.Teacher.exe
 Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "TouchTechLabStudentTray"; ValueData: """{app}\Student\Tray\TouchTechLab.Student.Tray.exe"""; Flags: uninsdeletevalue; Check: IsStudentMode
 
 [Run]
-; --- TEACHER MODE: Open LAN Firewall ports (Private/Domain only) ---
-Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""TouchTechLab_Teacher_TLS"" dir=in action=allow protocol=TCP localport=48700 profile=private,domain"; Flags: runhidden waituntilterminated; Check: IsTeacherMode
-Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""TouchTechLab_Teacher_Discovery"" dir=in action=allow protocol=UDP localport=48701 profile=private,domain"; Flags: runhidden waituntilterminated; Check: IsTeacherMode
+; --- TEACHER MODE: Open LAN Firewall ports on ALL profiles (Private, Domain, Public) ---
+Filename: "netsh.exe"; Parameters: "advfirewall firewall delete rule name=""TouchTechLab_Teacher_TLS"""; Flags: runhidden waituntilterminated; Check: IsTeacherMode
+Filename: "netsh.exe"; Parameters: "advfirewall firewall delete rule name=""TouchTechLab_Teacher_Discovery"""; Flags: runhidden waituntilterminated; Check: IsTeacherMode
+Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""TouchTechLab_Teacher_TLS"" dir=in action=allow protocol=TCP localport=48700 profile=any"; Flags: runhidden waituntilterminated; Check: IsTeacherMode
+Filename: "netsh.exe"; Parameters: "advfirewall firewall add rule name=""TouchTechLab_Teacher_Discovery"" dir=in action=allow protocol=UDP localport=48701 profile=any"; Flags: runhidden waituntilterminated; Check: IsTeacherMode
 Filename: "{app}\Teacher\TouchTechLab.Teacher.exe"; Description: "Khởi chạy TouchTech Lab Giáo viên"; Flags: nowait postinstall skipifsilent; Check: IsTeacherMode
 
 ; --- STUDENT MODE: Provision LAN link + PBKDF2 Admin Exit Password, harden & start Service ---

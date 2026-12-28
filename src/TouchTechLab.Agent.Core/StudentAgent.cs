@@ -271,6 +271,43 @@ public sealed class StudentAgent : IAsyncDisposable
         }
     }
 
+    public AgentOptions Options => _options;
+
+    private static List<IPEndPoint> GetDiscoveryBroadcastTargets(int port)
+    {
+        var targets = new List<IPEndPoint>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            foreach (var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (nic.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+                if (nic.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
+                foreach (var uni in nic.GetIPProperties().UnicastAddresses)
+                {
+                    if (uni.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    byte[] ipBytes = uni.Address.GetAddressBytes();
+                    byte[] maskBytes = uni.IPv4Mask.GetAddressBytes();
+                    if (ipBytes.Length == 4 && maskBytes.Length == 4)
+                    {
+                        byte[] bcast = new byte[4];
+                        for (int i = 0; i < 4; i++) bcast[i] = (byte)(ipBytes[i] | ~maskBytes[i]);
+                        var addr = new IPAddress(bcast);
+                        if (seen.Add(addr.ToString()))
+                            targets.Add(new IPEndPoint(addr, port));
+                    }
+                }
+            }
+        }
+        catch { }
+
+        if (seen.Add("255.255.255.255"))
+            targets.Add(new IPEndPoint(IPAddress.Broadcast, port));
+        if (seen.Add("127.0.0.1"))
+            targets.Add(new IPEndPoint(IPAddress.Loopback, port));
+        return targets;
+    }
+
     private async Task<(string Host, int Port)> ResolveServerEndpointAsync(CancellationToken ct)
     {
         bool autoDiscover = string.IsNullOrWhiteSpace(_options.ServerHost)
@@ -286,18 +323,14 @@ public sealed class StudentAgent : IAsyncDisposable
         udp.EnableBroadcast = true;
         udp.Client.Bind(new IPEndPoint(IPAddress.Any, 0));
 
-        try
+        foreach (var target in GetDiscoveryBroadcastTargets(_options.DiscoveryUdpPort))
         {
-            await udp.SendAsync(probe, new IPEndPoint(IPAddress.Broadcast, _options.DiscoveryUdpPort), ct).ConfigureAwait(false);
+            try
+            {
+                await udp.SendAsync(probe, target, ct).ConfigureAwait(false);
+            }
+            catch { }
         }
-        catch { }
-
-        try
-        {
-            // Also probe localhost so Teacher + Student on the same test PC discover each other seamlessly
-            await udp.SendAsync(probe, new IPEndPoint(IPAddress.Loopback, _options.DiscoveryUdpPort), ct).ConfigureAwait(false);
-        }
-        catch { }
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(2.5));
@@ -306,14 +339,17 @@ public sealed class StudentAgent : IAsyncDisposable
         {
             var received = await udp.ReceiveAsync(timeoutCts.Token).ConfigureAwait(false);
             var beacon = JsonSerializer.Deserialize<DiscoveryBeaconDto>(received.Buffer, ProtocolFrame.JsonOptions);
-            if (beacon is null || string.IsNullOrWhiteSpace(beacon.ServerIp) || beacon.TcpPort <= 0)
+            if (beacon is null || beacon.TcpPort <= 0)
                 continue;
 
             if (string.Equals(beacon.ServerName, room, StringComparison.OrdinalIgnoreCase))
             {
-                string host = received.RemoteEndPoint.Address.Equals(IPAddress.Loopback)
-                    ? "127.0.0.1"
-                    : beacon.ServerIp;
+                // Always prefer the actual responding LAN IP from RemoteEndPoint over beacon.ServerIp (avoids virtual NICs)
+                string host = received.RemoteEndPoint.Address.IsIPv4MappedToIPv6
+                    ? received.RemoteEndPoint.Address.MapToIPv4().ToString()
+                    : received.RemoteEndPoint.Address.ToString();
+                if (string.IsNullOrWhiteSpace(host) || host == "0.0.0.0")
+                    host = beacon.ServerIp;
                 return (host, beacon.TcpPort);
             }
         }

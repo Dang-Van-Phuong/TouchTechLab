@@ -108,6 +108,7 @@ public sealed class StudentAgentWorker : BackgroundService
             {
                 case "RequestInitialState":
                     var tp = _agent.ActivePolicy.TamperProtection;
+                    _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = _agent.IsConnected, Server = _agent.Options.RoomName });
                     _ = _ipcServer.SendToTrayAsync("TamperProtectionState", new { tp.Enabled, tp.BlockTaskManager, tp.ProtectServiceStop });
                     _ = _ipcServer.SendToTrayAsync("DriveFreezeState", _agent.ActivePolicy.DriveFreeze);
                     _ = _ipcServer.SendToTrayAsync("LockState", _agent.ActivePolicy.LockState);

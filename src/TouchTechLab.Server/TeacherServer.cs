@@ -101,6 +101,14 @@ public sealed partial class TeacherServer : IAsyncDisposable
         return Task.CompletedTask;
     }
 
+    private string GetUserRoomFilePath()
+    {
+        string localDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "TouchTechLab", "Teacher");
+        return Path.Combine(localDir, "teacher_room.txt");
+    }
+
     public string RoomName
     {
         get => _options.RoomName;
@@ -108,6 +116,13 @@ public sealed partial class TeacherServer : IAsyncDisposable
         {
             string normalized = string.IsNullOrWhiteSpace(value) ? "PHONG-MAY-01" : value.Trim();
             _options.RoomName = normalized;
+            try
+            {
+                string userFile = GetUserRoomFilePath();
+                Directory.CreateDirectory(Path.GetDirectoryName(userFile)!);
+                File.WriteAllText(userFile, normalized);
+            }
+            catch { }
             try
             {
                 Directory.CreateDirectory(_options.DataDirectory);
@@ -121,6 +136,16 @@ public sealed partial class TeacherServer : IAsyncDisposable
     {
         try
         {
+            string userFile = GetUserRoomFilePath();
+            if (File.Exists(userFile))
+            {
+                string saved = File.ReadAllText(userFile).Trim();
+                if (!string.IsNullOrWhiteSpace(saved))
+                {
+                    _options.RoomName = saved;
+                    return;
+                }
+            }
             string roomFile = Path.Combine(_options.DataDirectory, "teacher_room.txt");
             if (File.Exists(roomFile))
             {

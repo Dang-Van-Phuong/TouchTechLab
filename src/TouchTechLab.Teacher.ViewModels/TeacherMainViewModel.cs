@@ -178,8 +178,9 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.3.2";
+    [ObservableProperty] private string _currentAppVersion = "1.3.3";
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
+    [ObservableProperty] private string _roomSaveFeedback = string.Empty;
     [ObservableProperty] private bool _broadcastGameToStudents = true;
     [ObservableProperty] private bool _gameAudienceAllOnline = true;
     [ObservableProperty] private string _randomGameWinner = string.Empty;
@@ -281,6 +282,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         _server = server;
         _uiDispatch = uiDispatch ?? (a => a());
+        _teacherRoomName = _server.RoomName;
 
         BuildNavigationItems();
         WireServerEvents();
@@ -433,7 +435,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [RelayCommand]
     public void RefreshMachines()
     {
-        var devices = _server.GetDevices(SelectedLab?.LabId, SearchQuery);
+        var devices = _server.GetDevices(null, SearchQuery);
         Machines.Clear();
         foreach (var d in devices)
         {
@@ -461,11 +463,6 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
     private void UpsertMachineVm(StudentDevice device)
     {
-        if (SelectedLab is not null && !string.Equals(device.LabId, SelectedLab.LabId, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
         var existing = Machines.FirstOrDefault(m => m.DeviceId == device.DeviceId);
         if (existing is null)
         {
@@ -1317,7 +1314,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         string normalized = string.IsNullOrWhiteSpace(TeacherRoomName) ? "PHONG-MAY-01" : TeacherRoomName.Trim();
         TeacherRoomName = normalized;
         _server.RoomName = normalized;
-        StatusBanner = $"Đã lưu tên phòng máy: {normalized}. Máy học sinh chỉ cần nhập đúng tên phòng này để tự động kết nối.";
+        RoomSaveFeedback = $"Đã lưu tên phòng \"{normalized}\" thành công! Máy học sinh chỉ cần nhập đúng tên phòng này để tự động kết nối.";
+        StatusBanner = RoomSaveFeedback;
     }
 
     [RelayCommand]
