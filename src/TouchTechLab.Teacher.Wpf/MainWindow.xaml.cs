@@ -12,12 +12,17 @@ namespace TouchTechLab.Teacher.Wpf;
 public partial class MainWindow : Window
 {
     private readonly TeacherMainViewModel _viewModel;
+    private readonly System.Windows.Threading.DispatcherTimer _lessonCountdownTimer;
 
     public MainWindow(TeacherMainViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        _lessonCountdownTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _lessonCountdownTimer.Tick += (_, _) => _viewModel.TickLessonTimerOneSecond();
+        _lessonCountdownTimer.Start();
+        Closed += (_, _) => _lessonCountdownTimer.Stop();
         _viewModel.TeacherUpdaterScriptReady += scriptPath =>
         {
             Dispatcher.Invoke(() =>
@@ -555,5 +560,86 @@ public partial class MainWindow : Window
             }
         };
         _randomGameTimer.Start();
+    }
+
+    // ==================== CLASSROOM FLOOR PLAN DRAG-AND-DROP DESIGNER ====================
+    private StudentMachineItemViewModel? _draggingMachine;
+    private Point _dragStartPoint;
+    private int _dragOrigX;
+    private int _dragOrigY;
+
+    private void OnFloorPlanItemMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement fe || fe.DataContext is not StudentMachineItemViewModel vm) return;
+        if (!_viewModel.IsFloorPlanEditMode)
+        {
+            vm.IsSelected = !vm.IsSelected;
+            _viewModel.SelectedMachine = vm;
+            return;
+        }
+        _draggingMachine = vm;
+        _dragStartPoint = e.GetPosition(this);
+        _dragOrigX = vm.FloorX;
+        _dragOrigY = vm.FloorY;
+        fe.CaptureMouse();
+    }
+
+    private void OnFloorPlanItemMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_draggingMachine is null || e.LeftButton != MouseButtonState.Pressed) return;
+        Point cur = e.GetPosition(this);
+        int nx = Math.Max(8, _dragOrigX + (int)(cur.X - _dragStartPoint.X));
+        int ny = Math.Max(8, _dragOrigY + (int)(cur.Y - _dragStartPoint.Y));
+        // Snap lightly to 10px grid for clean alignment
+        _draggingMachine.FloorX = (nx / 10) * 10;
+        _draggingMachine.FloorY = (ny / 10) * 10;
+    }
+
+    private void OnFloorPlanItemMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_draggingMachine is null) return;
+        _draggingMachine = null;
+        if (sender is FrameworkElement fe) fe.ReleaseMouseCapture();
+    }
+
+    // ==================== INTERACTIVE WHITEBOARD HANDLERS ====================
+    private void OnWhiteboardColorClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string hex)
+        {
+            TeacherWhiteboardCanvas.EditingMode = InkCanvasEditingMode.Ink;
+            TeacherWhiteboardCanvas.DefaultDrawingAttributes.Color = (Color)ColorConverter.ConvertFromString(hex);
+        }
+    }
+
+    private void OnWhiteboardSizeClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string s && double.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out double size))
+        {
+            TeacherWhiteboardCanvas.EditingMode = InkCanvasEditingMode.Ink;
+            TeacherWhiteboardCanvas.DefaultDrawingAttributes.Width = size;
+            TeacherWhiteboardCanvas.DefaultDrawingAttributes.Height = size;
+        }
+    }
+
+    private void OnWhiteboardPenModeClick(object sender, RoutedEventArgs e)
+    {
+        TeacherWhiteboardCanvas.EditingMode = InkCanvasEditingMode.Ink;
+    }
+
+    private void OnWhiteboardEraseModeClick(object sender, RoutedEventArgs e)
+    {
+        TeacherWhiteboardCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
+    }
+
+    private void OnWhiteboardClearClick(object sender, RoutedEventArgs e)
+    {
+        TeacherWhiteboardCanvas.Strokes.Clear();
+    }
+
+    private async void OnWhiteboardBroadcastClick(object sender, RoutedEventArgs e)
+    {
+        await _viewModel.StartRandomGameBroadcastAsync();
+        _viewModel.StatusBanner = "Đang trình chiếu Bảng trắng tương tác xuống lớp.";
     }
 }

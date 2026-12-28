@@ -178,9 +178,41 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.3.3";
+    [ObservableProperty] private string _currentAppVersion = "1.4.0";
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
+
+    // Lesson Countdown Timer (strictly teaching timer — NEVER auto-unlocks student machines)
+    [ObservableProperty] private int _lessonTimerSecondsRemaining = 45 * 60;
+    [ObservableProperty] private bool _isLessonTimerRunning;
+    public string LessonTimerDisplay => $"{LessonTimerSecondsRemaining / 60:00}:{LessonTimerSecondsRemaining % 60:00}";
+    public string LessonTimerActionLabel => IsLessonTimerRunning ? "Tạm dừng" : "Tiếp tục giờ";
+
+    // Tutor & Connectivity Gateway Configuration
+    [ObservableProperty] private string _tutorDisplayName = "Giáo viên phụ trách";
+    [ObservableProperty] private string _lessonTitle = "Thực hành Tin học — Phòng LAB-01";
+    [ObservableProperty] private string _lessonObjectives = "Nắm vững kiến thức trọng tâm và hoàn thành bài thực hành đúng thời gian.";
+    [ObservableProperty] private string _roomSecurityKey = "TTL-LAB-ENROLL-2026";
+    [ObservableProperty] private string _directLanPort = "48700";
+    [ObservableProperty] private bool _enableInternetGateway;
+    [ObservableProperty] private string _gatewayHost = "127.0.0.1";
+    [ObservableProperty] private string _gatewayPort = "5057";
+    [ObservableProperty] private string _broadcastFps = "10";
+
+    // Student Toolbar Toggle & Floor Plan Designer
+    [ObservableProperty] private bool _isStudentToolbarEnabled;
+    public string StudentToolbarButtonLabel => IsStudentToolbarEnabled ? "Toolbar HS: Bật" : "Toolbar HS: Tắt";
+    [ObservableProperty] private bool _isFloorPlanEditMode;
+
+    // Interactive Blocked Websites & Blocked Apps lists
+    [ObservableProperty] private string _newBlockedWebsite = string.Empty;
+    [ObservableProperty] private string? _selectedBlockedWebsite;
+    public ObservableCollection<string> BlockedWebsites { get; } = new() { "facebook.com", "tiktok.com", "poki.com", "y8.com", "youtube.com" };
+
+    [ObservableProperty] private string _newBlockedApp = string.Empty;
+    [ObservableProperty] private string? _selectedBlockedApp;
+    public ObservableCollection<string> BlockedApps { get; } = new() { "steam", "roblox", "discord", "garena" };
+
     [ObservableProperty] private bool _broadcastGameToStudents = true;
     [ObservableProperty] private bool _gameAudienceAllOnline = true;
     [ObservableProperty] private string _randomGameWinner = string.Empty;
@@ -292,6 +324,9 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     partial void OnIsSidebarCollapsedChanged(bool value) => OnPropertyChanged(nameof(SidebarWidth));
     partial void OnThumbnailCardWidthChanged(double value) => OnPropertyChanged(nameof(ThumbnailImageHeight));
     partial void OnMultiControlStateChanged(MultiControlSessionState value) => OnPropertyChanged(nameof(CanExecuteEmergencyStop));
+    partial void OnLessonTimerSecondsRemainingChanged(int value) => OnPropertyChanged(nameof(LessonTimerDisplay));
+    partial void OnIsLessonTimerRunningChanged(bool value) => OnPropertyChanged(nameof(LessonTimerActionLabel));
+    partial void OnIsStudentToolbarEnabledChanged(bool value) => OnPropertyChanged(nameof(StudentToolbarButtonLabel));
     partial void OnCurrentSessionChanged(AuthenticatedSession? value)
     {
         OnPropertyChanged(nameof(CurrentUserDisplay));
@@ -341,7 +376,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
                 (NavigationSection.Files, "Gửi và thu bài", "\uE8B7"),
                 (NavigationSection.Communication, "Giao tiếp", "\uE8BD"),
                 (NavigationSection.Exams, "Kiểm tra", "\uE7C3"),
-                (NavigationSection.RandomPicker, "Random học sinh", "\uE8B1")
+                (NavigationSection.RandomPicker, "Random học sinh", "\uE8B1"),
+                (NavigationSection.Whiteboard, "Bảng trắng", "\uE70F")
             }),
             ("Quản trị hệ thống", new[]
             {
@@ -1498,6 +1534,183 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             : Machines.Where(m => m.IsSelected).Select(m => m.DeviceId).ToList();
         if (targets.Count == 0) return;
         await _server.SendNotificationAsync(CurrentSession, targets, "Kết quả Random học sinh", $"Chúc mừng {winnerName} đã được chọn!");
+    }
+
+    // ==================== LESSON COUNTDOWN TIMER (TEACHING ONLY — NEVER AUTO-UNLOCKS) ====================
+    [RelayCommand]
+    private void ToggleLessonTimer()
+    {
+        if (LessonTimerSecondsRemaining <= 0) LessonTimerSecondsRemaining = 45 * 60;
+        IsLessonTimerRunning = !IsLessonTimerRunning;
+    }
+
+    [RelayCommand]
+    private void ResetLessonTimer()
+    {
+        IsLessonTimerRunning = false;
+        LessonTimerSecondsRemaining = 45 * 60;
+    }
+
+    [RelayCommand]
+    private void AdjustLessonTimerMinutes(string? deltaStr)
+    {
+        if (!int.TryParse(deltaStr, out int deltaMinutes)) return;
+        LessonTimerSecondsRemaining = Math.Clamp(LessonTimerSecondsRemaining + deltaMinutes * 60, 60, 180 * 60);
+    }
+
+    public void TickLessonTimerOneSecond()
+    {
+        if (!IsLessonTimerRunning) return;
+        if (LessonTimerSecondsRemaining > 0)
+        {
+            LessonTimerSecondsRemaining--;
+            if (LessonTimerSecondsRemaining == 0)
+            {
+                IsLessonTimerRunning = false;
+                StatusBanner = "Đã hết thời gian tiết học (00:00). Các chính sách khóa vẫn giữ nguyên cho đến khi giáo viên mở khóa.";
+            }
+        }
+    }
+
+    // ==================== GATEWAY & TUTOR CONFIG ====================
+    [RelayCommand]
+    private void SaveGatewayConfig()
+    {
+        SaveTeacherRoomName();
+        if (!string.IsNullOrWhiteSpace(RoomSecurityKey))
+            _server.Options.EnrollmentToken = RoomSecurityKey.Trim();
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TouchTechLab", "Teacher");
+            Directory.CreateDirectory(dir);
+            var cfg = new
+            {
+                TutorDisplayName,
+                LessonTitle,
+                LessonObjectives,
+                TeacherRoomName,
+                RoomSecurityKey,
+                DirectLanPort,
+                EnableInternetGateway,
+                GatewayHost,
+                GatewayPort,
+                BroadcastFps
+            };
+            File.WriteAllText(Path.Combine(dir, "gateway_config.json"),
+                System.Text.Json.JsonSerializer.Serialize(cfg, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+
+        string gwState = EnableInternetGateway ? $"Gateway {GatewayHost}:{GatewayPort}" : "LAN trực tiếp";
+        RoomSaveFeedback = $"Đã lưu cấu hình Phòng \"{TeacherRoomName}\" ({gwState}, {BroadcastFps} FPS) thành công!";
+        StatusBanner = RoomSaveFeedback;
+    }
+
+    // ==================== STUDENT TOOLBAR TOGGLE ====================
+    [RelayCommand]
+    private async Task ToggleStudentToolbarAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        IsStudentToolbarEnabled = !IsStudentToolbarEnabled;
+        var targets = GetTargetDeviceIdsOrAllOnline();
+        if (targets.Count == 0)
+        {
+            StatusBanner = IsStudentToolbarEnabled ? "Đã bật Toolbar học sinh (sẽ áp dụng khi có máy kết nối)." : "Đã tắt Toolbar học sinh.";
+            return;
+        }
+        string payload = IsStudentToolbarEnabled
+            ? $"SHOW|{LessonTitle}|{LessonTimerDisplay}"
+            : "HIDE";
+        var res = await _server.SendNotificationAsync(CurrentSession!, targets, "__TTL_TOOLBAR__", payload);
+        ApplyResults(IsStudentToolbarEnabled ? "Bật Toolbar học sinh" : "Tắt Toolbar học sinh", res);
+    }
+
+    // ==================== FLOOR PLAN DESIGNER ====================
+    [RelayCommand]
+    private void AutoArrangeFloorPlan()
+    {
+        const int cols = 6;
+        for (int i = 0; i < Machines.Count; i++)
+        {
+            Machines[i].FloorX = 24 + (i % cols) * 180;
+            Machines[i].FloorY = 24 + (i / cols) * 110;
+        }
+        StatusBanner = "Đã tự động sắp xếp sơ đồ lớp gọn gàng.";
+    }
+
+    [RelayCommand]
+    private void SaveFloorPlan()
+    {
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TouchTechLab", "Teacher");
+            Directory.CreateDirectory(dir);
+            var coords = Machines.ToDictionary(m => m.DeviceId, m => new { m.FloorX, m.FloorY });
+            File.WriteAllText(Path.Combine(dir, "classroom_layout.json"),
+                System.Text.Json.JsonSerializer.Serialize(coords, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            StatusBanner = $"Đã lưu sơ đồ lớp ({Machines.Count} máy).";
+        }
+        catch (Exception ex)
+        {
+            StatusBanner = $"Không thể lưu sơ đồ lớp: {ex.Message}";
+        }
+    }
+
+    // ==================== BLOCKED WEBSITES & APPS INTERACTIVE LISTS ====================
+    [RelayCommand]
+    private void AddBlockedWebsite()
+    {
+        string domain = (NewBlockedWebsite ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(domain)) return;
+        if (!BlockedWebsites.Any(w => w.Equals(domain, StringComparison.OrdinalIgnoreCase)))
+            BlockedWebsites.Add(domain);
+        NewBlockedWebsite = string.Empty;
+        WebsiteListText = string.Join(Environment.NewLine, BlockedWebsites);
+    }
+
+    [RelayCommand]
+    private void RemoveBlockedWebsite()
+    {
+        if (SelectedBlockedWebsite is null) return;
+        BlockedWebsites.Remove(SelectedBlockedWebsite);
+        SelectedBlockedWebsite = null;
+        WebsiteListText = string.Join(Environment.NewLine, BlockedWebsites);
+    }
+
+    [RelayCommand]
+    private async Task ApplyBlockedWebsitesAsync()
+    {
+        InternetMode = InternetPolicyMode.BlockList;
+        WebsiteListText = string.Join(Environment.NewLine, BlockedWebsites);
+        await ApplyInternetPolicyAsync();
+    }
+
+    [RelayCommand]
+    private void AddBlockedApp()
+    {
+        string app = (NewBlockedApp ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(app)) return;
+        if (!BlockedApps.Any(a => a.Equals(app, StringComparison.OrdinalIgnoreCase)))
+            BlockedApps.Add(app);
+        NewBlockedApp = string.Empty;
+        AppListText = string.Join(Environment.NewLine, BlockedApps);
+    }
+
+    [RelayCommand]
+    private void RemoveBlockedApp()
+    {
+        if (SelectedBlockedApp is null) return;
+        BlockedApps.Remove(SelectedBlockedApp);
+        SelectedBlockedApp = null;
+        AppListText = string.Join(Environment.NewLine, BlockedApps);
+    }
+
+    [RelayCommand]
+    private async Task ApplyBlockedAppsAsync()
+    {
+        AppPolicyMode = ApplicationPolicyMode.BlockList;
+        AppListText = string.Join(Environment.NewLine, BlockedApps);
+        await ApplyApplicationPolicyAsync();
     }
 
     private bool EnsureLoggedIn()

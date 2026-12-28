@@ -138,8 +138,30 @@ public partial class MainWindow : Window
                     }
                 }
                 break;
+            case "ConnectionState":
+                using (var doc = JsonDocument.Parse(msg.PayloadJson))
+                {
+                    bool connected = doc.RootElement.TryGetProperty("Connected", out var cProp) && cProp.GetBoolean();
+                    StatusText.Text = connected ? "Đã kết nối Giáo viên" : "Đang chờ kết nối lại...";
+                }
+                break;
             case "Notification":
-                NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Thông báo: {msg.PayloadJson}");
+                try
+                {
+                    using var doc = JsonDocument.Parse(msg.PayloadJson);
+                    string title = doc.RootElement.TryGetProperty("Title", out var tProp) ? (tProp.GetString() ?? "") : "";
+                    string body = doc.RootElement.TryGetProperty("Message", out var mProp) ? (mProp.GetString() ?? "") : msg.PayloadJson;
+                    if (title == "__TTL_TOOLBAR__")
+                    {
+                        ApplyStudentToolbarCommand(body);
+                        break;
+                    }
+                    NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] {title}: {body}");
+                }
+                catch
+                {
+                    NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Thông báo: {msg.PayloadJson}");
+                }
                 break;
             case "ChatMessage":
                 NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Tin nhắn: {msg.PayloadJson}");
@@ -147,6 +169,28 @@ public partial class MainWindow : Window
             case "EmergencyUnlockResult":
                 NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Phục hồi khẩn cấp: {msg.PayloadJson}");
                 break;
+        }
+    }
+
+    private StudentToolbarWindow? _studentToolbar;
+
+    private void ApplyStudentToolbarCommand(string payload)
+    {
+        if (payload.StartsWith("SHOW", StringComparison.OrdinalIgnoreCase))
+        {
+            string[] parts = payload.Split('|');
+            string lesson = parts.Length > 1 ? parts[1] : "TouchTech Lab";
+            string timer = parts.Length > 2 ? parts[2] : "";
+            _studentToolbar ??= new StudentToolbarWindow(
+                () => _ = SendToServiceAsync("HelpRequest", new { StudentName = StudentNameBox.Text, Message = "Cần giáo viên hỗ trợ (từ Toolbar)" }),
+                () => { Show(); Activate(); });
+            _studentToolbar.UpdateLessonInfo(lesson, timer);
+            if (!_studentToolbar.IsVisible) _studentToolbar.Show();
+        }
+        else if (_studentToolbar is not null)
+        {
+            _studentToolbar.Close();
+            _studentToolbar = null;
         }
     }
 

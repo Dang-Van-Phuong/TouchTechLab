@@ -1,0 +1,25 @@
+<Window x:Class="TouchTechLab.Student.Tray.StudentToolbarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TouchTech Lab Toolbar"
+        Height="44" Width="560"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" Topmost="True" ShowInTaskbar="False">
+  <Border Background="#FFFFFF" BorderBrush="#9B3F26" BorderThickness="1.5" CornerRadius="10" Padding="12,4" Margin="2">
+    <Border.Effect>
+      <DropShadowEffect Color="#292524" BlurRadius="10" ShadowDepth="2" Direction="270" Opacity="0.16" />
+    </Border.Effect>
+    <DockPanel VerticalAlignment="Center">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Content="Yêu cầu hỗ trợ" Click="OnHelpClick" Height="28" Padding="10,0" Margin="0,0,6,0"
+                Background="#9B3F26" Foreground="#FFFFFF" BorderThickness="0" FontSize="12.5" FontWeight="SemiBold" Cursor="Hand" />
+        <Button Content="Mở hộp thoại" Click="OnOpenMainClick" Height="28" Padding="10,0"
+                Background="#F3E5DD" Foreground="#9B3F26" BorderThickness="0" FontSize="12.5" FontWeight="SemiBold" Cursor="Hand" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="TouchTech Lab" FontWeight="Bold" FontSize="13.5" Foreground="#9B3F26" Margin="0,0,10,0" VerticalAlignment="Center" />
+        <TextBlock x:Name="LessonInfoText" Text="Thực hành Tin học" FontSize="13" Foreground="#292524" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="230" />
+      </StackPanel>
+    </DockPanel>
+  </Border>
+</Window>
