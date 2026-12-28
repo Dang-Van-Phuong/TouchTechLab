@@ -15,23 +15,80 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cts = new();
     private NamedPipeClientStream? _pipe;
     private LockOverlayWindow? _lockOverlay;
+    private System.Windows.Forms.NotifyIcon? _trayIcon;
     private bool _tamperProtectionEnabled;
     private bool _allowExit;
 
     public MainWindow()
     {
         InitializeComponent();
-        StudentNameBox.Text = Environment.UserName;
+        StudentNameBox.Text = Environment.MachineName;
+        ShowInTaskbar = false;
+        Visibility = Visibility.Hidden;
+
+        InitSystemTrayIcon();
         Loaded += (_, _) => _ = Task.Run(() => ConnectServicePipeLoopAsync(_cts.Token));
-        Closed += (_, _) => _cts.Cancel();
+        Closed += (_, _) =>
+        {
+            _cts.Cancel();
+            if (_trayIcon is not null)
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+                _trayIcon = null;
+            }
+        };
+    }
+
+    private void InitSystemTrayIcon()
+    {
+        _trayIcon = new System.Windows.Forms.NotifyIcon
+        {
+            Icon = System.Drawing.SystemIcons.Shield,
+            Visible = true,
+            Text = "TouchTech Lab — Máy học sinh (Giữ Shift + nhấp đúp để mở)"
+        };
+        _trayIcon.DoubleClick += (_, _) =>
+        {
+            // Chỉ mở cửa sổ khi giữ phím Shift + nhấp chuột 2 lần
+            bool shiftHeld = (System.Windows.Forms.Control.ModifierKeys & System.Windows.Forms.Keys.Shift) == System.Windows.Forms.Keys.Shift;
+            if (!shiftHeld) return;
+
+            Dispatcher.Invoke(() =>
+            {
+                if (_tamperProtectionEnabled)
+                {
+                    var dlg = new AdminExitDialog();
+                    if (dlg.ShowDialog() == true)
+                    {
+                        _ = SendToServiceAsync("AdminOpenAttempt", new { Password = dlg.EnteredPassword });
+                    }
+                }
+                else
+                {
+                    RevealWindow();
+                }
+            });
+        };
+    }
+
+    private void RevealWindow()
+    {
+        ShowInTaskbar = true;
+        Visibility = Visibility.Visible;
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (_tamperProtectionEnabled && !_allowExit)
+        if (!_allowExit)
         {
+            // Bấm X sẽ thu gọn ẩn xuống khay hệ thống thay vì thoát app
             e.Cancel = true;
-            PromptAdminExit();
+            Hide();
+            ShowInTaskbar = false;
             return;
         }
         base.OnClosing(e);
@@ -42,7 +99,7 @@ public partial class MainWindow : Window
         if (!_tamperProtectionEnabled)
         {
             _allowExit = true;
-            Application.Current.Shutdown();
+            System.Windows.Application.Current.Shutdown();
             return;
         }
         PromptAdminExit();
@@ -50,7 +107,7 @@ public partial class MainWindow : Window
 
     private void PromptAdminExit()
     {
-        var dlg = new AdminExitDialog { Owner = this };
+        var dlg = new AdminExitDialog { Owner = IsVisible ? this : null };
         if (dlg.ShowDialog() == true)
         {
             _ = SendToServiceAsync("AdminExitAttempt", new { Password = dlg.EnteredPassword });
@@ -122,6 +179,20 @@ public partial class MainWindow : Window
                     TamperBadge.Visibility = _tamperProtectionEnabled ? Visibility.Visible : Visibility.Collapsed;
                 }
                 break;
+            case "AdminOpenResult":
+                using (var doc = JsonDocument.Parse(msg.PayloadJson))
+                {
+                    bool ok = doc.RootElement.TryGetProperty("Succeeded", out var prop) && prop.GetBoolean();
+                    if (ok)
+                    {
+                        RevealWindow();
+                    }
+                    else
+                    {
+                        System.Windows.MessageBox.Show("Mật khẩu Quản trị viên không đúng.", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
+                break;
             case "AdminExitResult":
                 using (var doc = JsonDocument.Parse(msg.PayloadJson))
                 {
@@ -129,12 +200,12 @@ public partial class MainWindow : Window
                     if (ok)
                     {
                         _allowExit = true;
-                        Application.Current.Shutdown();
+                        System.Windows.Application.Current.Shutdown();
                     }
                     else
                     {
                         NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Sai mật khẩu Quản trị viên — không thể thoát ứng dụng.");
-                        MessageBox.Show(this, "Mật khẩu Quản trị viên không đúng.", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        System.Windows.MessageBox.Show(this, "Mật khẩu Quản trị viên không đúng.", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                 }
                 break;

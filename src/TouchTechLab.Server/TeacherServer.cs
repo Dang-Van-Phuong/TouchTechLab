@@ -372,6 +372,9 @@ public sealed partial class TeacherServer : IAsyncDisposable
                 DeviceSecretHash = secretHash,
                 LastSeenAtUtc = DateTime.UtcNow
             };
+            var savedTamper = LoadDefaultTamperPolicy();
+            if (savedTamper is not null)
+                policy = policy with { TamperProtection = savedTamper };
             _db.UpsertDevice(updated, policy);
             return (true, new HelloResponseDto(true, "Kết nối lại thành công.", updated.LabId, assignedSecret, updated.RecoveryKeyEncrypted, _certThumbprint, policy), updated.LabId);
         }
@@ -399,15 +402,55 @@ public sealed partial class TeacherServer : IAsyncDisposable
             CertThumbprint = _certThumbprint,
             DeviceSecretHash = PasswordHasher.HashPassword(newSecret),
             RecoveryKeyEncrypted = recoveryKey,
-            FloorX = slot % 6,
-            FloorY = slot / 6,
+            FloorX = 24 + (slot % 6) * 180,
+            FloorY = 24 + (slot / 6) * 110,
             RegisteredAtUtc = DateTime.UtcNow,
             LastSeenAtUtc = DateTime.UtcNow
         };
         var initialPolicy = new PolicySnapshot { PolicyEpoch = _policyEpoch };
+        var defaultTamper = LoadDefaultTamperPolicy();
+        if (defaultTamper is not null)
+            initialPolicy = initialPolicy with { TamperProtection = defaultTamper };
         _db.UpsertDevice(newDevice, initialPolicy);
 
         return (true, new HelloResponseDto(true, "Đăng ký thiết bị thành công.", targetLabId, newSecret, recoveryKey, _certThumbprint, initialPolicy), targetLabId);
+    }
+
+    private TamperProtectionPolicy? _defaultTamperPolicy;
+
+    private static string GetTamperPolicyFilePath()
+    {
+        string dir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "TouchTechLab", "Teacher");
+        return Path.Combine(dir, "tamper_policy.json");
+    }
+
+    private void SaveDefaultTamperPolicy(TamperProtectionPolicy policy)
+    {
+        _defaultTamperPolicy = policy;
+        try
+        {
+            string path = GetTamperPolicyFilePath();
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, JsonSerializer.Serialize(policy, ProtocolFrame.JsonOptions));
+        }
+        catch { }
+    }
+
+    private TamperProtectionPolicy? LoadDefaultTamperPolicy()
+    {
+        if (_defaultTamperPolicy is not null) return _defaultTamperPolicy;
+        try
+        {
+            string path = GetTamperPolicyFilePath();
+            if (File.Exists(path))
+            {
+                _defaultTamperPolicy = JsonSerializer.Deserialize<TamperProtectionPolicy>(File.ReadAllText(path), ProtocolFrame.JsonOptions);
+            }
+        }
+        catch { }
+        return _defaultTamperPolicy;
     }
 
     private async Task HandleClientFrameAsync(ConnectedStudentClient client, ProtocolFrame frame, CancellationToken ct)

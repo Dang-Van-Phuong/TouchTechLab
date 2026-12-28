@@ -69,10 +69,21 @@ public partial class MainWindow : Window
         _viewModel.CheckForUpdatesCommand.Execute(null);
     }
 
+    private void OpenClientView(StudentMachineItemViewModel machine)
+    {
+        var win = new ClientViewWindow(machine, _viewModel) { Owner = this };
+        win.Show();
+    }
+
     private void OnMachineCardClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement fe && fe.DataContext is StudentMachineItemViewModel machine)
         {
+            if (e.ClickCount >= 2)
+            {
+                OpenClientView(machine);
+                return;
+            }
             _viewModel.InspectMachineCommand.Execute(machine);
         }
     }
@@ -81,7 +92,7 @@ public partial class MainWindow : Window
     {
         if (_viewModel.SelectedMachine is not null)
         {
-            _viewModel.InspectMachineCommand.Execute(_viewModel.SelectedMachine);
+            OpenClientView(_viewModel.SelectedMachine);
         }
     }
 

@@ -117,6 +117,11 @@ public sealed class StudentAgentWorker : BackgroundService
                     _ = _ipcServer.SendToTrayAsync("DriveFreezeState", _agent.ActivePolicy.DriveFreeze);
                     _ = _ipcServer.SendToTrayAsync("LockState", _agent.ActivePolicy.LockState);
                     break;
+                case "AdminOpenAttempt":
+                    string openPwd = doc.RootElement.GetProperty("Password").GetString() ?? string.Empty;
+                    bool openAllowed = _agent.TryVerifyAdminExitPassword(openPwd);
+                    _ = _ipcServer.SendToTrayAsync("AdminOpenResult", new { Succeeded = openAllowed });
+                    break;
                 case "AdminExitAttempt":
                     string pwd = doc.RootElement.GetProperty("Password").GetString() ?? string.Empty;
                     bool exitAllowed = _agent.TryVerifyAdminExitPassword(pwd);

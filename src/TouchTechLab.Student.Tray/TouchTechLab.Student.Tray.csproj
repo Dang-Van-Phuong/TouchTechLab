@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>TouchTechLab.Student.Tray</AssemblyName>
     <RootNamespace>TouchTechLab.Student.Tray</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>

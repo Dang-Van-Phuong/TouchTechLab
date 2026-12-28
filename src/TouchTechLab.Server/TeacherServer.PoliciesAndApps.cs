@@ -145,6 +145,8 @@ public sealed partial class TeacherServer
             UpdatedAtUtc = DateTime.UtcNow
         };
 
+        SaveDefaultTamperPolicy(policy);
+
         var ids = deviceIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         PersistDevicePolicyTransform(ids, (p, _) => p with { TamperProtection = policy });
         LogAudit(session, "ApplyTamperProtectionPolicy", $"{ids.Count} máy", true,
