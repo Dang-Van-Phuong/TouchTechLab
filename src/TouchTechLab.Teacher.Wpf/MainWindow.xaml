@@ -258,14 +258,14 @@
                 <StackPanel Margin="0,0,10,0">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Button Style="{StaticResource RibbonButtonStyle}" Width="84" IsEnabled="{Binding CanBroadcast}"
-                            Command="{Binding BroadcastTeacherScreenCommand}" ToolTip="Trình chiếu màn hình Giáo viên xuống cả lớp">
+                            Click="OnBroadcastTeacherScreenClick" ToolTip="Trình chiếu màn hình Giáo viên xuống cả lớp (hiện biểu tượng khay hệ thống — chuột phải chọn End Show để dừng)">
                       <StackPanel HorizontalAlignment="Center">
                         <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE7F4;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                         <TextBlock Text="Chiếu GV" FontSize="12" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
                     <Button Style="{StaticResource RibbonButtonStyle}" Width="88" IsEnabled="{Binding CanBroadcast}"
-                            Command="{Binding BroadcastSelectedStudentScreenCommand}" ToolTip="Trình chiếu 1 máy Học sinh đang chọn cho cả lớp xem">
+                            Click="OnBroadcastSampleStudentClick" ToolTip="Mở màn hình máy Học sinh mẫu để thao tác trực tiếp cho cả lớp xem (đóng cửa sổ để dừng)">
                       <StackPanel HorizontalAlignment="Center">
                         <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE734;" FontSize="20" Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                         <TextBlock Text="Chiếu mẫu HS" FontSize="12" HorizontalAlignment="Center" />
@@ -351,49 +351,19 @@
                 <!-- NHÓM 3: TỆP TIN & BÀI TẬP -->
                 <StackPanel Margin="0,0,10,0">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Style="{StaticResource RibbonButtonStyle}" Width="86" Click="OnOverflowMenuClick" ToolTip="Gửi bài / Thu bài trực tiếp ngay tại đây">
+                    <Button Style="{StaticResource RibbonButtonStyle}" Width="80" Click="OnCreateFolderClick" ToolTip="Tạo thư mục (Folder) trên Desktop, Documents hoặc Ổ đĩa D của máy học sinh">
                       <StackPanel HorizontalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8B7;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                        <TextBlock Text="Truyền File ▾" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE8F4;" FontSize="20" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                        <TextBlock Text="Tạo Folder" FontSize="12" HorizontalAlignment="Center" />
                       </StackPanel>
-                      <Button.ContextMenu>
-                        <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                          <MenuItem Click="OnQuickSendFileFromPopupClick">
-                            <MenuItem.Header>
-                              <StackPanel Margin="2">
-                                <TextBlock Text="Gửi bài (Send Work)" FontWeight="SemiBold" FontSize="14" />
-                                <TextBlock Text="Chọn tệp trước, rồi chọn đích lưu (Desktop / Documents / Ổ D: / Dùng chung)." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                              </StackPanel>
-                            </MenuItem.Header>
-                          </MenuItem>
-                          <Separator />
-                          <MenuItem Command="{Binding CollectLinkedFolderSubmissionsCommand}">
-                            <MenuItem.Header>
-                              <StackPanel Margin="2">
-                                <TextBlock Text="Thu bài (Collect Work)" FontWeight="SemiBold" FontSize="14" />
-                                <TextBlock Text="Thu toàn bộ bài nộp từ thư mục liên kết về máy chủ." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                              </StackPanel>
-                            </MenuItem.Header>
-                          </MenuItem>
-                          <Separator />
-                          <MenuItem Command="{Binding CreateLinkedSubmissionFolderCommand}">
-                            <MenuItem.Header>
-                              <StackPanel Margin="2">
-                                <TextBlock Text="Tạo thư mục nộp bài liên kết" FontWeight="SemiBold" FontSize="14" />
-                                <TextBlock Text="Tạo sẵn thư mục chia sẻ trên tất cả máy con." FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
-                              </StackPanel>
-                            </MenuItem.Header>
-                          </MenuItem>
-                        </ContextMenu>
-                      </Button.ContextMenu>
                     </Button>
-                    <Button Style="{StaticResource RibbonButtonStyle}" Width="72" Command="{Binding CreateLinkedSubmissionFolderCommand}" ToolTip="Tạo thư mục liên kết phát &amp; nộp bài">
+                    <Button Style="{StaticResource RibbonButtonStyle}" Width="74" Click="OnQuickSendFileFromPopupClick" ToolTip="Gửi tệp tới các máy đang chọn (hoặc tất cả máy nếu chưa chọn máy nào)">
                       <StackPanel HorizontalAlignment="Center">
                         <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE898;" FontSize="20" Foreground="{DynamicResource InfoBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
-                        <TextBlock Text="Phát bài" FontSize="12" HorizontalAlignment="Center" />
+                        <TextBlock Text="Gửi File" FontSize="12" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource RibbonButtonStyle}" Width="70" Command="{Binding CollectLinkedFolderSubmissionsCommand}" ToolTip="Thu bài từ thư mục liên kết về máy chủ">
+                    <Button Style="{StaticResource RibbonButtonStyle}" Width="70" Click="OnCollectWorkClick" ToolTip="Thu bài theo tên/tiền tố ký tự (ví dụ: BaiThucHanh...) hoặc từ thư mục chung">
                       <StackPanel HorizontalAlignment="Center">
                         <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE896;" FontSize="20" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                         <TextBlock Text="Thu bài" FontSize="12" HorizontalAlignment="Center" />

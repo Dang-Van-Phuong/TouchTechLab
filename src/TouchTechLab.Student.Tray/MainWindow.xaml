@@ -4,7 +4,7 @@
         Title="TouchTech Lab — Máy học sinh"
         Height="440" Width="510" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        Background="#F4F7FB" Foreground="#1E293B"
+        Background="#F8F7F2" Foreground="#292524"
         FontFamily="Segoe UI Variable Text, Segoe UI, Inter, sans-serif" FontSize="15"
         UseLayoutRounding="True">
   <Grid Margin="20">
@@ -14,7 +14,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Border Grid.Row="0" Background="#1B436E" CornerRadius="16" Padding="18">
+    <Border Grid.Row="0" Background="#9B3F26" CornerRadius="16" Padding="18">
       <StackPanel>
         <DockPanel>
           <Border DockPanel.Dock="Right" Background="#DCFCE7" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
@@ -22,38 +22,38 @@
           </Border>
           <TextBlock Text="TouchTech Lab" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
         </DockPanel>
-        <TextBlock x:Name="ConnectionDetailText" Text="Đang kiểm tra kết nối tới dịch vụ máy học sinh..." FontSize="12.5" Foreground="#CBD5E1" Margin="0,6,0,0" TextWrapping="Wrap" />
+        <TextBlock x:Name="ConnectionDetailText" Text="Đang kiểm tra kết nối tới dịch vụ máy học sinh..." FontSize="12.5" Foreground="#F3E5DD" Margin="0,6,0,0" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-          <Border x:Name="FreezeBadge" Visibility="Collapsed" Background="#275485" BorderBrush="#60A5FA" BorderThickness="1" CornerRadius="12" Padding="10,3" Margin="0,0,6,0">
+          <Border x:Name="FreezeBadge" Visibility="Collapsed" Background="#B25236" BorderBrush="#E5A28E" BorderThickness="1" CornerRadius="12" Padding="10,3" Margin="0,0,6,0">
             <TextBlock x:Name="FreezeBadgeText" Text="Đóng băng ổ đĩa" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" />
           </Border>
-          <Border x:Name="TamperBadge" Visibility="Collapsed" Background="#275485" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="12" Padding="10,3">
+          <Border x:Name="TamperBadge" Visibility="Collapsed" Background="#B25236" BorderBrush="#E5A28E" BorderThickness="1" CornerRadius="12" Padding="10,3">
             <TextBlock Text="Bảo vệ chống tắt (Admin)" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" />
           </Border>
         </StackPanel>
       </StackPanel>
     </Border>
 
-    <Border Grid.Row="1" Margin="0,14,0,0" Background="#FFFFFF" BorderBrush="#DDE5F0" BorderThickness="1" CornerRadius="16" Padding="16">
+    <Border Grid.Row="1" Margin="0,14,0,0" Background="#FFFFFF" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="16" Padding="16">
       <StackPanel>
-        <TextBlock Text="Học sinh" FontSize="13.5" Foreground="#64748B" />
-        <TextBox x:Name="StudentNameBox" Height="38" Margin="0,4,0,12" Padding="10,6" BorderBrush="#DDE5F0" VerticalContentAlignment="Center">
+        <TextBlock Text="Học sinh" FontSize="13.5" Foreground="#78716C" />
+        <TextBox x:Name="StudentNameBox" Height="38" Margin="0,4,0,12" Padding="10,6" BorderBrush="#DED9CE" VerticalContentAlignment="Center">
           <TextBox.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10" /></Style></TextBox.Resources>
         </TextBox>
-        <TextBlock Text="Tin nhắn / Yêu cầu hỗ trợ" FontSize="13.5" Foreground="#64748B" />
-        <TextBox x:Name="MessageBoxInput" Height="56" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,4,0,12" Padding="10,6" BorderBrush="#DDE5F0">
+        <TextBlock Text="Tin nhắn / Yêu cầu hỗ trợ" FontSize="13.5" Foreground="#78716C" />
+        <TextBox x:Name="MessageBoxInput" Height="56" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,4,0,12" Padding="10,6" BorderBrush="#DED9CE">
           <TextBox.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10" /></Style></TextBox.Resources>
         </TextBox>
         <DockPanel>
           <Button DockPanel.Dock="Right" Content="Thoát (Admin)" Click="OnAdminExitClick" Height="38" Padding="14,0" Cursor="Hand"
-                  Background="#FFFFFF" Foreground="#1B436E" BorderBrush="#DDE5F0" BorderThickness="1" ToolTip="Yêu cầu mật khẩu quản trị viên để thoát">
+                  Background="#FFFFFF" Foreground="#9B3F26" BorderBrush="#DED9CE" BorderThickness="1" ToolTip="Yêu cầu mật khẩu quản trị viên để thoát">
             <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="12" /></Style></Button.Resources>
           </Button>
           <StackPanel Orientation="Horizontal">
-            <Button Content="Yêu cầu hỗ trợ" Click="OnSendHelpClick" Height="38" Padding="16,0" Background="#1B436E" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" Cursor="Hand">
+            <Button Content="Yêu cầu hỗ trợ" Click="OnSendHelpClick" Height="38" Padding="16,0" Background="#9B3F26" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Margin="0,0,8,0" Cursor="Hand">
               <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="12" /></Style></Button.Resources>
             </Button>
-            <Button Content="Gửi tin nhắn" Click="OnSendChatClick" Height="38" Padding="16,0" Background="#FFFFFF" Foreground="#1E293B" BorderBrush="#DDE5F0" BorderThickness="1" Cursor="Hand">
+            <Button Content="Gửi tin nhắn" Click="OnSendChatClick" Height="38" Padding="16,0" Background="#FFFFFF" Foreground="#292524" BorderBrush="#DED9CE" BorderThickness="1" Cursor="Hand">
               <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="12" /></Style></Button.Resources>
             </Button>
           </StackPanel>
@@ -61,7 +61,7 @@
       </StackPanel>
     </Border>
 
-    <Border Grid.Row="2" Margin="0,14,0,0" Background="#FFFFFF" BorderBrush="#DDE5F0" BorderThickness="1" CornerRadius="16" Padding="10">
+    <Border Grid.Row="2" Margin="0,14,0,0" Background="#FFFFFF" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="16" Padding="10">
       <ListBox x:Name="NotificationList" BorderThickness="0" Background="Transparent" FontSize="13.5" />
     </Border>
   </Grid>

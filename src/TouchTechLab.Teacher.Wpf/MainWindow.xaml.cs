@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly System.Windows.Threading.DispatcherTimer _lessonCountdownTimer;
     private readonly TouchTechLab.Windows.WindowsScreenCapturer _teacherScreenCapturer = new();
     private readonly CancellationTokenSource _broadcastPumpCts = new();
+    private System.Windows.Forms.NotifyIcon? _broadcastTrayIcon;
     private long _broadcastSeq;
 
     public MainWindow(TeacherMainViewModel viewModel)
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        InitBroadcastTrayIcon();
         _lessonCountdownTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _lessonCountdownTimer.Tick += (_, _) => _viewModel.TickLessonTimerOneSecond();
         _lessonCountdownTimer.Start();
@@ -30,6 +32,12 @@ public partial class MainWindow : Window
         {
             _lessonCountdownTimer.Stop();
             _broadcastPumpCts.Cancel();
+            if (_broadcastTrayIcon is not null)
+            {
+                _broadcastTrayIcon.Visible = false;
+                _broadcastTrayIcon.Dispose();
+                _broadcastTrayIcon = null;
+            }
         };
         _viewModel.TeacherUpdaterScriptReady += scriptPath =>
         {
@@ -661,6 +669,111 @@ public partial class MainWindow : Window
         _viewModel.BroadcastSourceStudentDeviceId = null;
         await _viewModel.StartRandomGameBroadcastAsync();
         _viewModel.StatusBanner = "Đang trình chiếu Bảng trắng tương tác xuống lớp.";
+    }
+
+    private void InitBroadcastTrayIcon()
+    {
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        var endShowItem = new System.Windows.Forms.ToolStripMenuItem("End Show (Dừng trình chiếu)");
+        endShowItem.Click += (_, _) => Dispatcher.Invoke(() =>
+        {
+            _viewModel.StopBroadcastCommand.Execute(null);
+            if (_broadcastTrayIcon is not null) _broadcastTrayIcon.Visible = false;
+            Show();
+            WindowState = WindowState.Maximized;
+            Activate();
+        });
+        var openAppItem = new System.Windows.Forms.ToolStripMenuItem("Mở TouchTech Lab");
+        openAppItem.Click += (_, _) => Dispatcher.Invoke(() =>
+        {
+            Show();
+            WindowState = WindowState.Maximized;
+            Activate();
+        });
+        menu.Items.Add(endShowItem);
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add(openAppItem);
+
+        _broadcastTrayIcon = new System.Windows.Forms.NotifyIcon
+        {
+            Icon = System.Drawing.SystemIcons.Application,
+            Text = "TouchTech Lab — Đang trình chiếu (Chuột phải chọn End Show để dừng)",
+            ContextMenuStrip = menu,
+            Visible = false
+        };
+        _broadcastTrayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(() =>
+        {
+            Show();
+            WindowState = WindowState.Maximized;
+            Activate();
+        });
+    }
+
+    private async void OnBroadcastTeacherScreenClick(object sender, RoutedEventArgs e)
+    {
+        await _viewModel.BroadcastTeacherScreenCommand.ExecuteAsync(null);
+        if (_viewModel.IsBroadcasting && _broadcastTrayIcon is not null)
+        {
+            _broadcastTrayIcon.Visible = true;
+            _broadcastTrayIcon.ShowBalloonTip(
+                3000,
+                "TouchTech Lab — Đang trình chiếu",
+                "Chuột phải vào biểu tượng khay hệ thống và chọn 'End Show' để dừng trình chiếu.",
+                System.Windows.Forms.ToolTipIcon.Info);
+            WindowState = WindowState.Minimized;
+        }
+    }
+
+    private async void OnBroadcastSampleStudentClick(object sender, RoutedEventArgs e)
+    {
+        var sample = _viewModel.SelectedMachine
+            ?? _viewModel.Machines.FirstOrDefault(m => m.IsSelected && m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
+            ?? _viewModel.Machines.FirstOrDefault(m => m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline);
+
+        if (sample is null)
+        {
+            System.Windows.MessageBox.Show(this, "Vui lòng chọn trước 1 máy học sinh đang trực tuyến để chiếu mẫu.", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        _viewModel.SelectedMachine = sample;
+        await _viewModel.BroadcastSelectedStudentScreenCommand.ExecuteAsync(null);
+
+        // Mở ngay cửa sổ màn hình máy HS mẫu để GV thao tác cho cả lớp xem; đóng cửa sổ sẽ tự dừng trình chiếu
+        var viewer = new ClientViewWindow(sample, _viewModel) { Owner = this };
+        viewer.Title = $"TouchTech Lab — Chiếu mẫu {sample.MachineName} (Đóng cửa sổ để dừng trình chiếu)";
+        viewer.Closed += (_, _) =>
+        {
+            if (_viewModel.IsBroadcasting)
+            {
+                _viewModel.StopBroadcastCommand.Execute(null);
+            }
+        };
+        viewer.Show();
+    }
+
+    private async void OnCreateFolderClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new CreateFolderDialog(_viewModel.GetTargetScopeDescription(), _viewModel.LinkedFolderName)
+        {
+            Owner = this
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            await _viewModel.CreateFolderOnStudentsAsync(dlg.FolderName, dlg.LocationKey);
+        }
+    }
+
+    private async void OnCollectWorkClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new CollectWorkDialog(_viewModel.GetTargetScopeDescription(), _viewModel.LastCreatedSharedFolderPath)
+        {
+            Owner = this
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            await _viewModel.CollectWorkCustomAsync(dlg.SourceDirectory, dlg.SearchPattern);
+        }
     }
 
     private void OnQuickSendFileFromPopupClick(object sender, RoutedEventArgs e)

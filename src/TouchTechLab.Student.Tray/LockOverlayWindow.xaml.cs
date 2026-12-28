@@ -48,7 +48,7 @@ public partial class LockOverlayWindow : Window
         }
         else
         {
-            Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(244, 247, 251));
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 247, 242));
             LockCard.Visibility = Visibility.Visible;
             LockMessageText.Text = string.IsNullOrWhiteSpace(state.LockMessage)
                 ? "Màn hình đã được giáo viên khóa."

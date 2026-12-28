@@ -3,31 +3,27 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" WindowState="Maximized" ResizeMode="NoResize"
         Topmost="True" ShowInTaskbar="False"
-        Background="#F4F7FB" Foreground="#1E293B"
+        Background="#F8F7F2" Foreground="#292524"
         FontFamily="Segoe UI Variable Text, Segoe UI, Inter, sans-serif" FontSize="15"
         UseLayoutRounding="True">
   <Grid>
     <Border x:Name="LockCard" VerticalAlignment="Center" HorizontalAlignment="Center" Width="450"
-            Background="#FFFFFF" BorderBrush="#DDE5F0" BorderThickness="1" CornerRadius="20" Padding="32">
+            Background="#FFFFFF" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="20" Padding="32">
       <StackPanel>
-        <Border Background="#E6F0FA" CornerRadius="14" Padding="12,5" HorizontalAlignment="Center">
-          <TextBlock Text="TouchTech Lab" FontSize="14" FontWeight="SemiBold" Foreground="#1B436E" />
+        <Border Background="#F3E5DD" CornerRadius="14" Padding="12,5" HorizontalAlignment="Center">
+          <TextBlock Text="TouchTech Lab" FontSize="14" FontWeight="SemiBold" Foreground="#9B3F26" />
         </Border>
         <TextBlock x:Name="LockMessageText"
                    Text="Màn hình đã được giáo viên khóa"
-                   FontSize="22" FontWeight="SemiBold" Foreground="#1B436E" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,22" />
+                   FontSize="22" FontWeight="SemiBold" Foreground="#9B3F26" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,22" />
 
-        <TextBlock x:Name="ChallengeText" FontSize="13.5" Foreground="#64748B" Margin="0,0,0,8" />
-        <TextBox x:Name="RecoveryCodeBox" Height="42" Padding="12,8" Background="#FFFFFF" BorderBrush="#DDE5F0" Margin="0,0,0,12" VerticalContentAlignment="Center">
-          <TextBox.Resources>
-            <Style TargetType="Border"><Setter Property="CornerRadius" Value="10" /></Style>
-          </TextBox.Resources>
+        <TextBlock x:Name="ChallengeText" FontSize="13.5" Foreground="#78716C" Margin="0,0,0,8" />
+        <TextBox x:Name="RecoveryCodeBox" Height="42" Padding="12,8" Background="#FFFFFF" BorderBrush="#DED9CE" Margin="0,0,0,12" VerticalContentAlignment="Center">
+          <TextBox.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10" /></Style></TextBox.Resources>
         </TextBox>
         <Button Content="Mở khóa quản trị" Click="OnSubmitRecoveryClick" Height="42"
-                Background="#1B436E" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand">
-          <Button.Resources>
-            <Style TargetType="Border"><Setter Property="CornerRadius" Value="12" /></Style>
-          </Button.Resources>
+                Background="#9B3F26" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand">
+          <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="12" /></Style></Button.Resources>
         </Button>
       </StackPanel>
     </Border>

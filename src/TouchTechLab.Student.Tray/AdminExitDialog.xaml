@@ -4,28 +4,28 @@
         Title="Xác thực Quản trị viên — TouchTech Lab"
         Width="420" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="#F4F7FB" Foreground="#1E293B"
+        Background="#F8F7F2" Foreground="#292524"
         FontFamily="Segoe UI Variable Text, Segoe UI, Inter, sans-serif" FontSize="15"
         UseLayoutRounding="True">
-  <Border Margin="20" Background="#FFFFFF" BorderBrush="#DDE5F0" BorderThickness="1" CornerRadius="18" Padding="22">
+  <Border Margin="20" Background="#FFFFFF" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="18" Padding="22">
     <StackPanel>
-      <TextBlock Text="Yêu cầu mật khẩu Quản trị viên" FontSize="18" FontWeight="SemiBold" Foreground="#1B436E" />
+      <TextBlock Text="Yêu cầu mật khẩu Quản trị viên" FontSize="18" FontWeight="SemiBold" Foreground="#9B3F26" />
       <TextBlock Text="Chế độ bảo vệ đang bật. Nhập mật khẩu quản trị viên để thoát TouchTech Lab Student."
-                 FontSize="13.5" Foreground="#64748B" TextWrapping="Wrap" Margin="0,6,0,14" />
+                 FontSize="13.5" Foreground="#78716C" TextWrapping="Wrap" Margin="0,6,0,14" />
 
-      <TextBlock Text="Mật khẩu Admin" FontSize="13.5" Foreground="#64748B" />
+      <TextBlock Text="Mật khẩu Admin" FontSize="13.5" Foreground="#78716C" />
       <PasswordBox x:Name="PasswordInput" Height="40" Margin="0,4,0,8" Padding="10,6"
-                   BorderBrush="#DDE5F0" VerticalContentAlignment="Center" />
+                   BorderBrush="#DED9CE" VerticalContentAlignment="Center" />
 
       <TextBlock x:Name="ErrorText" FontSize="13" Foreground="#DC2626" Visibility="Collapsed" Margin="0,0,0,10" />
 
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
         <Button Content="Hủy" Click="OnCancelClick" Height="38" Padding="16,0" Cursor="Hand"
-                Background="#FFFFFF" Foreground="#1E293B" BorderBrush="#DDE5F0" BorderThickness="1" Margin="0,0,8,0">
+                Background="#FFFFFF" Foreground="#292524" BorderBrush="#DED9CE" BorderThickness="1" Margin="0,0,8,0">
           <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="12" /></Style></Button.Resources>
         </Button>
         <Button Content="Xác nhận thoát" Click="OnConfirmClick" IsDefault="True" Height="38" Padding="16,0" Cursor="Hand"
-                Background="#1B436E" Foreground="White" BorderThickness="0" FontWeight="SemiBold">
+                Background="#9B3F26" Foreground="White" BorderThickness="0" FontWeight="SemiBold">
           <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="12" /></Style></Button.Resources>
         </Button>
       </StackPanel>

@@ -178,7 +178,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.9.1";
+    [ObservableProperty] private string _currentAppVersion = "2.0.0";
+    [ObservableProperty] private string _lastCreatedSharedFolderPath = @"D:\TouchTechLab_Shared\BaiTap_Chung";
     [ObservableProperty] private string? _broadcastSourceStudentDeviceId;
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
@@ -1345,6 +1346,55 @@ public sealed partial class TeacherMainViewModel : ObservableObject
             CurrentSession!, GetTargetDeviceIdsOrAllOnline(), validFiles, destDir,
             createDirectoryIfMissing: true, onProgress: onProgress);
         ApplyResults($"Gửi {validFiles.Count} tệp tới {destLabel}", res);
+    }
+
+    public string GetTargetScopeDescription()
+    {
+        int selected = Machines.Count(m => m.IsSelected && m.Status != MachineStatus.Offline);
+        if (selected > 0)
+        {
+            return $"Phạm vi: {selected} máy học sinh đang được chọn";
+        }
+        int online = Machines.Count(m => m.Status != MachineStatus.Offline);
+        return $"Phạm vi: Tất cả máy đang trực tuyến ({online} máy)";
+    }
+
+    public async Task CreateFolderOnStudentsAsync(string folderName, string locationKey)
+    {
+        if (!EnsureLoggedIn()) return;
+        string cleanName = string.IsNullOrWhiteSpace(folderName) ? "BaiTap_Chung" : folderName.Trim();
+        string studentFolderPath = locationKey switch
+        {
+            "Desktop" => $@"%USERPROFILE%\Desktop\{cleanName}",
+            "Documents" => $@"%USERPROFILE%\Documents\{cleanName}",
+            _ => $@"D:\{cleanName}"
+        };
+
+        LastCreatedSharedFolderPath = studentFolderPath;
+        LinkedFolderName = cleanName;
+
+        string markerPath = Path.Combine(Path.GetTempPath(), $"ttl_folder_{Guid.NewGuid():N}.txt");
+        await File.WriteAllTextAsync(markerPath,
+            $"Thư mục '{cleanName}' được tạo bởi TouchTech Lab.\r\nHọc sinh lưu bài tập vào thư mục này để giáo viên thu bài.");
+        try
+        {
+            var res = await _server.SendFilesToStudentsAsync(
+                CurrentSession!, GetTargetDeviceIdsOrAllOnline(),
+                new[] { (markerPath, "HuongDan.txt") }, studentFolderPath);
+            ApplyResults($"Tạo Folder '{studentFolderPath}'", res);
+        }
+        finally
+        {
+            try { File.Delete(markerPath); } catch { }
+        }
+    }
+
+    public async Task CollectWorkCustomAsync(string sourceDirectory, string searchPattern)
+    {
+        if (!EnsureLoggedIn()) return;
+        var res = await _server.CollectHomeworkAsync(
+            CurrentSession!, GetTargetDeviceIdsOrAllOnline(), sourceDirectory, searchPattern);
+        ApplyResults($"Thu bài ({searchPattern}) từ {sourceDirectory}", res);
     }
 
     [RelayCommand]
