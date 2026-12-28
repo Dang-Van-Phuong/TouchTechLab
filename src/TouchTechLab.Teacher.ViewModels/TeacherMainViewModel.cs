@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.5.0";
+    [ObservableProperty] private string _currentAppVersion = "1.5.1";
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
 
@@ -671,8 +671,11 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     private async Task UnlockAllMachinesAsync()
     {
         if (!EnsureLoggedIn()) return;
-        var results = await _server.UnlockAllAsync(CurrentSession!, SelectedLab?.LabId);
-        ApplyResults("Mở khóa tất cả máy", results);
+        var selected = Machines.Where(m => m.IsSelected).Select(m => m.DeviceId).ToList();
+        var results = selected.Count > 0
+            ? await _server.SetLockStateAsync(CurrentSession!, selected, lockInput: false, blankScreen: false)
+            : await _server.UnlockAllAsync(CurrentSession!, labId: null);
+        ApplyResults(selected.Count > 0 ? $"Mở khóa {selected.Count} máy đã chọn" : "Mở khóa tất cả máy", results);
     }
 
     [RelayCommand]
@@ -1212,16 +1215,17 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     private async Task ReconnectAllScreensAsync()
     {
         if (!EnsureLoggedIn()) return;
+        RefreshMachines();
         var targets = Machines.Where(m => m.Status != MachineStatus.Offline).Select(m => m.DeviceId).ToList();
         if (targets.Count == 0)
         {
-            StatusBanner = "Không có máy học sinh trực tuyến để kết nối lại màn hình.";
+            StatusBanner = "Đã làm mới danh sách. Chưa có máy học sinh trực tuyến.";
             return;
         }
-        var streamCfg = new ScreenStreamConfigDto(true, 0, 320, 180, 55, 2.0, true);
+        var streamCfg = new ScreenStreamConfigDto(true, 0, 960, 540, 72, 10.0, true);
         await _server.ConfigureScreenMonitoringAsync(CurrentSession!, targets, streamCfg);
         var res = await _server.CaptureScreenshotAsync(CurrentSession!, targets);
-        ApplyResults($"Kết nối lại màn hình ({targets.Count} máy)", res);
+        ApplyResults($"Làm mới & kết nối luồng màn hình tốc độ cao ({targets.Count} máy)", res);
     }
 
     // --- Auto-Update (Check Feed -> Self-Update Teacher -> Bulk Update Student Agents via LAN) ---

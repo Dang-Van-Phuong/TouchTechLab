@@ -13,6 +13,7 @@ public sealed class StudentAgentWorker : BackgroundService
 {
     private readonly ILogger<StudentAgentWorker> _logger;
     private readonly StudentSessionIpcServer _ipcServer = new();
+    private TrayBridgedScreenCapturer? _screenCapturer;
     private StudentAgent? _agent;
     private volatile bool _allowTrayExit;
 
@@ -31,9 +32,10 @@ public sealed class StudentAgentWorker : BackgroundService
         var options = LoadOrCreateAgentOptions(dataDir);
         _ipcServer.Start();
 
-        var screenCapturer = new WindowsScreenCapturer();
+        var screenCapturer = new TrayBridgedScreenCapturer();
+        _screenCapturer = screenCapturer;
         var sysInfo = new WindowsSystemInfoProvider(screenCapturer);
-        var inputInjector = new WindowsInputInjector();
+        var inputInjector = new TrayBridgedInputInjector(_ipcServer);
         var policyExecutor = new WindowsPolicyExecutor(dataDir, lockState =>
         {
             _ = _ipcServer.SendToTrayAsync("LockState", lockState);
@@ -110,6 +112,19 @@ public sealed class StudentAgentWorker : BackgroundService
             using var doc = JsonDocument.Parse(msg.PayloadJson);
             switch (msg.Type)
             {
+                case "ScreenFrame":
+                    if (_screenCapturer is not null)
+                    {
+                        int disp = doc.RootElement.GetProperty("DisplayIndex").GetInt32();
+                        int sw = doc.RootElement.GetProperty("SourceWidth").GetInt32();
+                        int sh = doc.RootElement.GetProperty("SourceHeight").GetInt32();
+                        int ew = doc.RootElement.GetProperty("EncodedWidth").GetInt32();
+                        int eh = doc.RootElement.GetProperty("EncodedHeight").GetInt32();
+                        string b64 = doc.RootElement.GetProperty("ImageBase64").GetString() ?? string.Empty;
+                        if (b64.Length > 0)
+                            _screenCapturer.UpdateFrameFromTray(disp, sw, sh, ew, eh, Convert.FromBase64String(b64));
+                    }
+                    break;
                 case "RequestInitialState":
                     var tp = _agent.ActivePolicy.TamperProtection;
                     _ = _ipcServer.SendToTrayAsync("ConnectionState", new { Connected = _agent.IsConnected, Server = _agent.Options.RoomName, Detail = _agent.LastConnectionDetail });

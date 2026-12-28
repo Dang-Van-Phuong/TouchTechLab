@@ -127,13 +127,23 @@ public partial class MainWindow : Window
                 Dispatcher.Invoke(() => StatusText.Text = "Đang giám sát");
                 await SendToServiceAsync("RequestInitialState", new { }).ConfigureAwait(false);
 
+                using var pipeSessionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                _ = Task.Run(() => RunSession1ScreenCaptureLoopAsync(pipeSessionCts.Token), pipeSessionCts.Token);
+
                 using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
-                while (!ct.IsCancellationRequested && pipe.IsConnected)
+                try
                 {
-                    string? line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
-                    if (line is null) break;
-                    var msg = JsonSerializer.Deserialize<SessionIpcMessage>(line);
-                    if (msg is not null) Dispatcher.Invoke(() => HandleServiceMessage(msg));
+                    while (!ct.IsCancellationRequested && pipe.IsConnected)
+                    {
+                        string? line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
+                        if (line is null) break;
+                        var msg = JsonSerializer.Deserialize<SessionIpcMessage>(line);
+                        if (msg is not null) Dispatcher.Invoke(() => HandleServiceMessage(msg));
+                    }
+                }
+                finally
+                {
+                    pipeSessionCts.Cancel();
                 }
             }
             catch (OperationCanceledException) { break; }
@@ -242,9 +252,77 @@ public partial class MainWindow : Window
             case "ChatMessage":
                 NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Tin nhắn: {msg.PayloadJson}");
                 break;
+            case "RemoteInput":
+                try
+                {
+                    var evt = JsonSerializer.Deserialize<TouchTechLab.Protocol.RemoteInputEventDto>(msg.PayloadJson);
+                    if (evt is not null) ExecuteSession1Input(evt);
+                }
+                catch { }
+                break;
             case "EmergencyUnlockResult":
                 NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Phục hồi khẩn cấp: {msg.PayloadJson}");
                 break;
+        }
+    }
+
+    private readonly WindowsScreenCapturer _session1Capturer = new();
+    private readonly WindowsInputInjector _session1Injector = new();
+
+    private void ExecuteSession1Input(TouchTechLab.Protocol.RemoteInputEventDto evt)
+    {
+        switch (evt.EventType)
+        {
+            case "MouseMove":
+                _session1Injector.MoveMouseNormalized(evt.NormalizedX, evt.NormalizedY, evt.DisplayIndex);
+                break;
+            case "MouseDown":
+                _session1Injector.MouseButton(evt.MouseButton ?? "Left", true, evt.NormalizedX, evt.NormalizedY, evt.DisplayIndex);
+                break;
+            case "MouseUp":
+                _session1Injector.MouseButton(evt.MouseButton ?? "Left", false, evt.NormalizedX, evt.NormalizedY, evt.DisplayIndex);
+                break;
+            case "MouseWheel":
+                _session1Injector.MouseWheel(evt.WheelDelta, evt.NormalizedX, evt.NormalizedY, evt.DisplayIndex);
+                break;
+            case "KeyDown":
+                _session1Injector.KeyEvent(evt.VirtualKeyCode, true, evt.IsExtendedKey);
+                break;
+            case "KeyUp":
+                _session1Injector.KeyEvent(evt.VirtualKeyCode, false, evt.IsExtendedKey);
+                break;
+        }
+    }
+
+    private async Task RunSession1ScreenCaptureLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                if (_pipe is { IsConnected: true })
+                {
+                    var frame = _session1Capturer.CaptureDisplay(0, 960, 540, 70);
+                    if (frame.ImageBytes.Length > 0)
+                    {
+                        await SendToServiceAsync("ScreenFrame", new
+                        {
+                            frame.DisplayIndex,
+                            frame.SourceWidth,
+                            frame.SourceHeight,
+                            frame.EncodedWidth,
+                            frame.EncodedHeight,
+                            ImageBase64 = Convert.ToBase64String(frame.ImageBytes)
+                        }).ConfigureAwait(false);
+                    }
+                }
+                await Task.Delay(120, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { break; }
+            catch
+            {
+                try { await Task.Delay(400, ct).ConfigureAwait(false); } catch { break; }
+            }
         }
     }
 

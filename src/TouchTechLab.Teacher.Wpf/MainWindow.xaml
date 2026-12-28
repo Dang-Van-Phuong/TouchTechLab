@@ -435,7 +435,14 @@
                 </TextBlock>
               </Border>
               <Button Content="Chọn tất cả" Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="10,0" Margin="0,0,6,0" Command="{Binding SelectAllMachinesCommand}" />
-              <Button Content="Bỏ chọn" Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="10,0" Command="{Binding ClearSelectionCommand}" />
+              <Button Content="Bỏ chọn" Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="10,0" Margin="0,0,6,0" Command="{Binding ClearSelectionCommand}" />
+              <Button Style="{StaticResource SecondaryButtonStyle}" Height="32" Padding="10,0" Command="{Binding ReconnectAllScreensCommand}"
+                      ToolTip="Làm mới danh sách máy &amp; tải lại màn hình trực tiếp tốc độ cao">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE72C;" FontSize="13" Foreground="{DynamicResource PrimaryBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                  <TextBlock Text="Làm mới" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
           </DockPanel>
 

@@ -38,7 +38,7 @@ public sealed class StudentAgent : IAsyncDisposable
     private string? _recoveryKey;
     private string? _activeMultiControlSessionId;
     private MultiControlSessionState _multiControlState = MultiControlSessionState.Idle;
-    private ScreenStreamConfigDto _streamConfig = new(false, 0, 320, 180, 50, 1.0, true);
+    private ScreenStreamConfigDto _streamConfig = new(true, 0, 960, 540, 70, 10.0, true);
     private long _correlationSeq;
 
     public bool IsConnected { get; private set; }
