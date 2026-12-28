@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Media;
 using TouchTechLab.Core.Models;
 using TouchTechLab.Security;
 
@@ -12,7 +13,9 @@ public partial class LockOverlayWindow : Window
     private readonly Func<string, string, Task> _onRecoverySubmit;
     private readonly string _nonce;
     private IntPtr _keyboardHookId = IntPtr.Zero;
-    private LowLevelKeyboardProc? _keyboardProc;
+    private IntPtr _mouseHookId = IntPtr.Zero;
+    private LowLevelHookProc? _keyboardProc;
+    private LowLevelHookProc? _mouseProc;
 
     public bool AllowClose { get; set; }
 
@@ -31,30 +34,38 @@ public partial class LockOverlayWindow : Window
             Height = SystemParameters.VirtualScreenHeight;
             Topmost = true;
             Activate();
-            InstallKeyboardHook();
+            InstallInputHooks();
         };
-        Closed += (_, _) => UninstallKeyboardHook();
+        Closed += (_, _) => UninstallInputHooks();
     }
 
     public void UpdateState(PersistentLockState state)
     {
-        LockMessageText.Text = state.IsScreenBlanked
-            ? "Màn hình đã được giáo viên tạm làm đen."
-            : (string.IsNullOrWhiteSpace(state.LockMessage)
+        if (state.IsScreenBlanked)
+        {
+            Background = System.Windows.Media.Brushes.Black;
+            LockCard.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 247, 242));
+            LockCard.Visibility = Visibility.Visible;
+            LockMessageText.Text = string.IsNullOrWhiteSpace(state.LockMessage)
                 ? "Màn hình đã được giáo viên khóa."
-                : state.LockMessage);
+                : state.LockMessage;
+        }
         Topmost = true;
+        Activate();
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        // Strictly prevent student from closing lock overlay via Alt+F4; only teacher or verified admin recovery unlocks!
         if (!AllowClose)
         {
             e.Cancel = true;
             return;
         }
-        UninstallKeyboardHook();
+        UninstallInputHooks();
         base.OnClosing(e);
     }
 
@@ -66,61 +77,70 @@ public partial class LockOverlayWindow : Window
         RecoveryCodeBox.Clear();
     }
 
-    // ==================== SESSION 1 LOW-LEVEL KEYBOARD HOOK (BLOCKS ALT+TAB, WIN, ALT+F4, CTRL+ESC) ====================
+    // ==================== SESSION 1 LOW-LEVEL KEYBOARD + MOUSE HOOKS (TOTAL LOCK UNTIL TEACHER UNLOCKS) ====================
     private const int WH_KEYBOARD_LL = 13;
-    private const int WM_KEYDOWN = 0x0100;
-    private const int WM_SYSKEYDOWN = 0x0104;
-    private const int VK_TAB = 0x09;
-    private const int VK_ESCAPE = 0x1B;
-    private const int VK_LWIN = 0x5B;
-    private const int VK_RWIN = 0x5C;
-    private const int VK_F4 = 0x73;
+    private const int WH_MOUSE_LL = 14;
 
-    private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+    private delegate IntPtr LowLevelHookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
-    private void InstallKeyboardHook()
+    private void InstallInputHooks()
     {
-        if (_keyboardHookId != IntPtr.Zero) return;
         try
         {
-            _keyboardProc = HookCallback;
             using var curProcess = Process.GetCurrentProcess();
             using var curModule = curProcess.MainModule;
             IntPtr hMod = curModule is not null ? GetModuleHandle(curModule.ModuleName) : IntPtr.Zero;
-            _keyboardHookId = SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardProc, hMod, 0);
+
+            if (_keyboardHookId == IntPtr.Zero)
+            {
+                _keyboardProc = KeyboardHookCallback;
+                _keyboardHookId = SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardProc, hMod, 0);
+            }
+            if (_mouseHookId == IntPtr.Zero)
+            {
+                _mouseProc = MouseHookCallback;
+                _mouseHookId = SetWindowsHookEx(WH_MOUSE_LL, _mouseProc, hMod, 0);
+            }
         }
         catch { }
     }
 
-    private void UninstallKeyboardHook()
+    private void UninstallInputHooks()
     {
-        if (_keyboardHookId == IntPtr.Zero) return;
-        try { UnhookWindowsHookEx(_keyboardHookId); } catch { }
-        _keyboardHookId = IntPtr.Zero;
+        if (_keyboardHookId != IntPtr.Zero)
+        {
+            try { UnhookWindowsHookEx(_keyboardHookId); } catch { }
+            _keyboardHookId = IntPtr.Zero;
+        }
+        if (_mouseHookId != IntPtr.Zero)
+        {
+            try { UnhookWindowsHookEx(_mouseHookId); } catch { }
+            _mouseHookId = IntPtr.Zero;
+        }
     }
 
-    private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && !AllowClose && (wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN))
+        if (nCode >= 0 && !AllowClose)
         {
-            int vkCode = Marshal.ReadInt32(lParam);
-            bool altDown = (GetAsyncKeyState(0x12) & 0x8000) != 0;
-            bool ctrlDown = (GetAsyncKeyState(0x11) & 0x8000) != 0;
-
-            if (vkCode == VK_LWIN || vkCode == VK_RWIN ||
-                (altDown && vkCode == VK_TAB) ||
-                (altDown && vkCode == VK_F4) ||
-                (altDown && vkCode == VK_ESCAPE) ||
-                (ctrlDown && vkCode == VK_ESCAPE))
-            {
-                return (IntPtr)1;
-            }
+            // Block ALL keyboard input while locked until Teacher unlocks
+            return (IntPtr)1;
         }
         return CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
     }
 
+    private IntPtr MouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode >= 0 && !AllowClose)
+        {
+            // Block ALL mouse movement, clicks, and wheel while locked until Teacher unlocks
+            return (IntPtr)1;
+        }
+        return CallNextHookEx(_mouseHookId, nCode, wParam, lParam);
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
-    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
+    private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelHookProc lpfn, IntPtr hMod, uint dwThreadId);
 
     [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -131,7 +151,4 @@ public partial class LockOverlayWindow : Window
 
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string lpModuleName);
-
-    [DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int vKey);
 }

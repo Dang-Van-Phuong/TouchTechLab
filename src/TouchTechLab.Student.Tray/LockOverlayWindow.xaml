@@ -7,7 +7,7 @@
         FontFamily="Segoe UI Variable Text, Segoe UI, Inter, sans-serif" FontSize="15"
         UseLayoutRounding="True">
   <Grid>
-    <Border VerticalAlignment="Center" HorizontalAlignment="Center" Width="440"
+    <Border x:Name="LockCard" VerticalAlignment="Center" HorizontalAlignment="Center" Width="440"
             Background="#FFFFFF" BorderBrush="#DED9CE" BorderThickness="1" CornerRadius="12" Padding="32">
       <StackPanel>
         <TextBlock Text="TouchTech Lab" FontSize="15" FontWeight="SemiBold" Foreground="#9B3F26" HorizontalAlignment="Center" />

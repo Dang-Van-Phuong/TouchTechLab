@@ -178,7 +178,8 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "1.5.1";
+    [ObservableProperty] private string _currentAppVersion = "1.6.0";
+    [ObservableProperty] private string? _broadcastSourceStudentDeviceId;
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
 
@@ -1017,6 +1018,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         var targets = Machines.Select(m => m.DeviceId).ToList();
         var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
             new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.TeacherScreen, "Màn hình Giáo viên", true, true));
+        BroadcastSourceStudentDeviceId = null;
         IsBroadcasting = true;
         ApplyResults("Trình chiếu màn hình Giáo viên → cả lớp", res);
     }
@@ -1025,15 +1027,17 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     private async Task BroadcastSelectedStudentScreenAsync()
     {
         if (!EnsureLoggedIn()) return;
-        var source = SelectedMachine ?? Machines.FirstOrDefault(m => m.IsSelected);
+        var source = SelectedMachine ?? Machines.FirstOrDefault(m => m.IsSelected) ?? Machines.FirstOrDefault(m => m.Status != MachineStatus.Offline);
         if (source is null)
         {
             StatusBanner = "Vui lòng chọn trước 1 máy học sinh để trình chiếu cho cả lớp.";
             return;
         }
         var targets = Machines.Where(m => m.DeviceId != source.DeviceId).Select(m => m.DeviceId).ToList();
+        if (targets.Count == 0) targets = new List<string> { source.DeviceId };
         var res = await _server.StartBroadcastAsync(CurrentSession!, targets,
             new BroadcastStartDto(Guid.NewGuid().ToString("N"), BroadcastSourceKind.StudentScreen, $"Màn hình {source.MachineName}", true, true));
+        BroadcastSourceStudentDeviceId = source.DeviceId;
         IsBroadcasting = true;
         ApplyResults($"Trình chiếu {source.MachineName} → cả lớp", res);
     }
@@ -1044,6 +1048,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         if (!EnsureLoggedIn()) return;
         var targets = Machines.Select(m => m.DeviceId).ToList();
         var res = await _server.StopBroadcastAsync(CurrentSession!, targets, string.Empty);
+        BroadcastSourceStudentDeviceId = null;
         IsBroadcasting = false;
         ApplyResults("Đã dừng trình chiếu", res);
     }

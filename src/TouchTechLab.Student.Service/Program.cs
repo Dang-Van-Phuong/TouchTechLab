@@ -36,10 +36,10 @@ public sealed class StudentAgentWorker : BackgroundService
         _screenCapturer = screenCapturer;
         var sysInfo = new WindowsSystemInfoProvider(screenCapturer);
         var inputInjector = new TrayBridgedInputInjector(_ipcServer);
-        var policyExecutor = new WindowsPolicyExecutor(dataDir, lockState =>
-        {
-            _ = _ipcServer.SendToTrayAsync("LockState", lockState);
-        });
+        var policyExecutor = new WindowsPolicyExecutor(
+            dataDir,
+            lockState => { _ = _ipcServer.SendToTrayAsync("LockState", lockState); },
+            (imgPath, fit) => { _ = _ipcServer.SendToTrayAsync("ApplyWallpaper", new { Path = imgPath, FitStyle = (int)fit }); });
 
         _agent = new StudentAgent(options, sysInfo, screenCapturer, inputInjector, policyExecutor);
 
@@ -86,14 +86,10 @@ public sealed class StudentAgentWorker : BackgroundService
             try
             {
                 await Task.Delay(3000, ct).ConfigureAwait(false);
-                var tp = _agent?.ActivePolicy.TamperProtection;
-                if (tp is { Enabled: true, AutoRelaunchTray: true } && !_allowTrayExit)
+                // Luôn tự động chạy ngầm Student Tray trong Session 1 khi máy khởi động (trừ khi Admin đã xác thực thoát)
+                if (!_allowTrayExit && !SessionTrayLauncher.IsProcessRunning("TouchTechLab.Student.Tray") && File.Exists(trayExe))
                 {
-                    if (!SessionTrayLauncher.IsProcessRunning("TouchTechLab.Student.Tray") && File.Exists(trayExe))
-                    {
-                        _logger.LogWarning("Phát hiện Student Tray bị tắt khi Tamper Protection đang bật — tự động khởi chạy lại.");
-                        SessionTrayLauncher.TryLaunchInActiveConsoleSession(trayExe);
-                    }
+                    SessionTrayLauncher.TryLaunchInActiveConsoleSession(trayExe);
                 }
             }
             catch (OperationCanceledException) { break; }

@@ -14,13 +14,18 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
 {
     private readonly string _policyDir;
     private readonly Action<PersistentLockState>? _notifyTrayLockState;
+    private readonly Action<string, WallpaperFitStyle>? _notifyTrayWallpaper;
     private string? _previousWallpaperPath;
 
-    public WindowsPolicyExecutor(string dataDirectory, Action<PersistentLockState>? notifyTrayLockState = null)
+    public WindowsPolicyExecutor(
+        string dataDirectory,
+        Action<PersistentLockState>? notifyTrayLockState = null,
+        Action<string, WallpaperFitStyle>? notifyTrayWallpaper = null)
     {
         _policyDir = Path.Combine(dataDirectory, "WindowsPolicies");
         Directory.CreateDirectory(_policyDir);
         _notifyTrayLockState = notifyTrayLockState;
+        _notifyTrayWallpaper = notifyTrayWallpaper;
     }
 
     public PolicyApplyOutcome ApplyLockState(PersistentLockState state)
@@ -164,6 +169,7 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
             if (!string.IsNullOrEmpty(localImagePath) && File.Exists(localImagePath))
             {
                 _ = SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, localImagePath, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+                _notifyTrayWallpaper?.Invoke(localImagePath, policy.FitStyle);
             }
 
             SetWallpaperLockRegistry(policy.LockWallpaperChanges);

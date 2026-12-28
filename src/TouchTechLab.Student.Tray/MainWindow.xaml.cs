@@ -252,6 +252,48 @@ public partial class MainWindow : Window
             case "ChatMessage":
                 NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Tin nhắn: {msg.PayloadJson}");
                 break;
+            case "BroadcastStart":
+                try
+                {
+                    using var doc = JsonDocument.Parse(msg.PayloadJson);
+                    string title = doc.RootElement.TryGetProperty("Title", out var tp) ? (tp.GetString() ?? "Trình chiếu từ Giáo viên") : "Trình chiếu từ Giáo viên";
+                    _broadcastViewer ??= new BroadcastViewerWindow();
+                    _broadcastViewer.SetTitleText(title);
+                    if (!_broadcastViewer.IsVisible) _broadcastViewer.Show();
+                }
+                catch { }
+                break;
+            case "BroadcastFrame":
+                try
+                {
+                    var frameDto = JsonSerializer.Deserialize<TouchTechLab.Protocol.BroadcastFrameDto>(msg.PayloadJson);
+                    if (frameDto is not null && !string.IsNullOrEmpty(frameDto.ImageBase64))
+                    {
+                        _broadcastViewer ??= new BroadcastViewerWindow();
+                        if (!_broadcastViewer.IsVisible) _broadcastViewer.Show();
+                        _broadcastViewer.UpdateFrame(Convert.FromBase64String(frameDto.ImageBase64));
+                    }
+                }
+                catch { }
+                break;
+            case "BroadcastStop":
+                if (_broadcastViewer is not null)
+                {
+                    _broadcastViewer.AllowClose = true;
+                    _broadcastViewer.Close();
+                    _broadcastViewer = null;
+                }
+                break;
+            case "ApplyWallpaper":
+                try
+                {
+                    using var doc = JsonDocument.Parse(msg.PayloadJson);
+                    string path = doc.RootElement.TryGetProperty("Path", out var pProp) ? (pProp.GetString() ?? "") : "";
+                    int fitInt = doc.RootElement.TryGetProperty("FitStyle", out var fProp) ? fProp.GetInt32() : 0;
+                    ApplyWallpaperInSession1(path, (WallpaperFitStyle)fitInt);
+                }
+                catch { }
+                break;
             case "RemoteInput":
                 try
                 {
@@ -264,6 +306,36 @@ public partial class MainWindow : Window
                 NotificationList.Items.Insert(0, $"[{DateTime.Now:HH:mm}] Phục hồi khẩn cấp: {msg.PayloadJson}");
                 break;
         }
+    }
+
+    private BroadcastViewerWindow? _broadcastViewer;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
+
+    private static void ApplyWallpaperInSession1(string imagePath, WallpaperFitStyle fit)
+    {
+        if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath)) return;
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", writable: true);
+            if (key is not null)
+            {
+                var (wpStyle, tile) = fit switch
+                {
+                    WallpaperFitStyle.Fill => ("10", "0"),
+                    WallpaperFitStyle.Fit => ("6", "0"),
+                    WallpaperFitStyle.Stretch => ("2", "0"),
+                    WallpaperFitStyle.Center => ("0", "0"),
+                    WallpaperFitStyle.Tile => ("0", "1"),
+                    _ => ("10", "0")
+                };
+                key.SetValue("WallpaperStyle", wpStyle);
+                key.SetValue("TileWallpaper", tile);
+            }
+            SystemParametersInfo(0x0014, 0, imagePath, 0x01 | 0x02);
+        }
+        catch { }
     }
 
     private readonly WindowsScreenCapturer _session1Capturer = new();

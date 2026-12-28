@@ -13,6 +13,9 @@ public partial class MainWindow : Window
 {
     private readonly TeacherMainViewModel _viewModel;
     private readonly System.Windows.Threading.DispatcherTimer _lessonCountdownTimer;
+    private readonly TouchTechLab.Windows.WindowsScreenCapturer _teacherScreenCapturer = new();
+    private readonly CancellationTokenSource _broadcastPumpCts = new();
+    private long _broadcastSeq;
 
     public MainWindow(TeacherMainViewModel viewModel)
     {
@@ -22,7 +25,12 @@ public partial class MainWindow : Window
         _lessonCountdownTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _lessonCountdownTimer.Tick += (_, _) => _viewModel.TickLessonTimerOneSecond();
         _lessonCountdownTimer.Start();
-        Closed += (_, _) => _lessonCountdownTimer.Stop();
+        _ = Task.Run(() => RunTeacherBroadcastPumpLoopAsync(_broadcastPumpCts.Token));
+        Closed += (_, _) =>
+        {
+            _lessonCountdownTimer.Stop();
+            _broadcastPumpCts.Cancel();
+        };
         _viewModel.TeacherUpdaterScriptReady += scriptPath =>
         {
             Dispatcher.Invoke(() =>
@@ -650,7 +658,84 @@ public partial class MainWindow : Window
 
     private async void OnWhiteboardBroadcastClick(object sender, RoutedEventArgs e)
     {
+        _viewModel.BroadcastSourceStudentDeviceId = null;
         await _viewModel.StartRandomGameBroadcastAsync();
         _viewModel.StatusBanner = "Đang trình chiếu Bảng trắng tương tác xuống lớp.";
+    }
+
+    private void OnQuickSendFileFromPopupClick(object sender, RoutedEventArgs e)
+    {
+        var ofd = new OpenFileDialog
+        {
+            Title = "Chọn tệp để gửi ngay tới máy học sinh",
+            Filter = "Tất cả tệp (*.*)|*.*"
+        };
+        if (ofd.ShowDialog(this) == true)
+        {
+            _viewModel.SendFilePath = ofd.FileName;
+            _viewModel.SendSelectedFileCommand.Execute(null);
+        }
+    }
+
+    private async Task RunTeacherBroadcastPumpLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                if (!_viewModel.IsBroadcasting || _viewModel.CurrentSession is null)
+                {
+                    await Task.Delay(250, ct).ConfigureAwait(false);
+                    continue;
+                }
+
+                string? sourceStudentId = _viewModel.BroadcastSourceStudentDeviceId;
+                List<string> targets;
+                byte[]? jpegBytes = null;
+                int width = 1280;
+                int height = 720;
+
+                if (!string.IsNullOrWhiteSpace(sourceStudentId))
+                {
+                    // Chế độ Chiếu mẫu Học sinh: lấy khung hình mới nhất của máy mẫu phát cho cả lớp
+                    var sourceVm = _viewModel.Machines.FirstOrDefault(m => m.DeviceId == sourceStudentId);
+                    jpegBytes = sourceVm?.LatestThumbnailBytes;
+                    targets = _viewModel.Machines
+                        .Where(m => m.DeviceId != sourceStudentId && m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
+                        .Select(m => m.DeviceId).ToList();
+                }
+                else
+                {
+                    // Chế độ Chiếu Giáo viên / Bảng trắng / Random học sinh: chụp màn hình máy Giáo viên 10 FPS
+                    var captured = _teacherScreenCapturer.CaptureDisplay(0, 1280, 720, 72);
+                    jpegBytes = captured.ImageBytes;
+                    width = captured.EncodedWidth;
+                    height = captured.EncodedHeight;
+                    targets = _viewModel.Machines
+                        .Where(m => m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
+                        .Select(m => m.DeviceId).ToList();
+                }
+
+                if (jpegBytes is { Length: > 0 } && targets.Count > 0)
+                {
+                    var dto = new TouchTechLab.Protocol.BroadcastFrameDto(
+                        "live",
+                        Interlocked.Increment(ref _broadcastSeq),
+                        width,
+                        height,
+                        "jpeg",
+                        Convert.ToBase64String(jpegBytes));
+                    _viewModel.Server.FanOutBroadcastFrame(_viewModel.CurrentSession, targets, dto);
+                }
+
+                int fps = int.TryParse(_viewModel.BroadcastFps, out int parsedFps) ? Math.Clamp(parsedFps, 5, 20) : 10;
+                await Task.Delay(Math.Max(50, 1000 / fps), ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { break; }
+            catch
+            {
+                try { await Task.Delay(300, ct).ConfigureAwait(false); } catch { break; }
+            }
+        }
     }
 }
