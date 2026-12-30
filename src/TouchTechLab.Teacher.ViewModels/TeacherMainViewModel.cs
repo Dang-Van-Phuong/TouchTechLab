@@ -178,7 +178,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "2.0.1";
+    [ObservableProperty] private string _currentAppVersion = "2.0.2";
     [ObservableProperty] private string _lastCreatedSharedFolderPath = @"D:\TouchTechLab_Shared\BaiTap_Chung";
     [ObservableProperty] private string? _broadcastSourceStudentDeviceId;
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";

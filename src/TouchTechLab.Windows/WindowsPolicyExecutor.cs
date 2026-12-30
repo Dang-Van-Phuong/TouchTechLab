@@ -637,12 +637,66 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
                 if (rc < 8) restored++;
             }
 
-            return new PolicyApplyOutcome(true, $"Đã tự động khôi phục {restored}/{manifest.Entries.Count} vùng dữ liệu gốc khi khởi động Windows.");
+            bool freezeC = manifest.Mode is DriveFreezeMode.FreezeC or DriveFreezeMode.FreezeBothCAndD;
+            int wipedBrowsers = freezeC ? WipeStudentBrowserProfilesOnBoot() : 0;
+
+            return new PolicyApplyOutcome(true,
+                $"Đã tự động khôi phục {restored}/{manifest.Entries.Count} vùng dữ liệu gốc và xóa sạch {wipedBrowsers} hồ sơ trình duyệt (Chrome, Edge, Cốc Cốc, Firefox...) khi khởi động Windows.");
         }
         catch (Exception ex)
         {
             return new PolicyApplyOutcome(false, $"Lỗi khôi phục Baseline khi khởi động: {ex.Message}");
         }
+    }
+
+    private static readonly string[] BrowserProfileRelativePaths =
+    {
+        @"AppData\Local\Google\Chrome\User Data",
+        @"AppData\Local\Microsoft\Edge\User Data",
+        @"AppData\Local\CocCoc\Browser\User Data",
+        @"AppData\Roaming\Mozilla\Firefox\Profiles",
+        @"AppData\Local\Mozilla\Firefox\Profiles",
+        @"AppData\Local\BraveSoftware\Brave-Browser\User Data",
+        @"AppData\Roaming\Opera Software",
+        @"AppData\Local\Opera Software"
+    };
+
+    private static int WipeStudentBrowserProfilesOnBoot()
+    {
+        int wiped = 0;
+        string usersRoot = @"C:\Users";
+        if (!Directory.Exists(usersRoot)) return 0;
+
+        foreach (string userDir in Directory.GetDirectories(usersRoot))
+        {
+            string userName = Path.GetFileName(userDir);
+            if (SkippedUserDirs.Contains(userName)) continue;
+
+            foreach (string relPath in BrowserProfileRelativePaths)
+            {
+                string fullPath = Path.Combine(userDir, relPath);
+                if (!Directory.Exists(fullPath)) continue;
+                try
+                {
+                    Directory.Delete(fullPath, recursive: true);
+                    wiped++;
+                }
+                catch
+                {
+                    // Xóa tối đa các tệp/thư mục con nếu có tệp đang bị khóa
+                    try
+                    {
+                        foreach (string file in Directory.GetFiles(fullPath, "*", SearchOption.AllDirectories))
+                        {
+                            try { File.Delete(file); } catch { }
+                        }
+                        wiped++;
+                    }
+                    catch { }
+                }
+            }
+        }
+        return wiped;
     }
 
     private sealed record BaselineFolderEntry(string LivePath, string SnapshotPath, string DriveLetter);
