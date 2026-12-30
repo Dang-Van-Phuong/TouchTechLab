@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Text.Json;
 using Microsoft.Win32;
 using TouchTechLab.Core.Enums;
 using TouchTechLab.Core.Interfaces;
@@ -387,6 +388,23 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
         }
     }
 
+    private static readonly string[] StudentProfileFreezeSubfolders =
+    {
+        "Desktop",
+        "Downloads",
+        "Documents",
+        "Pictures",
+        "Videos",
+        "Music",
+        @"AppData\Local\Programs",
+        @"AppData\Roaming\Microsoft\Windows\Start Menu\Programs"
+    };
+
+    private static readonly HashSet<string> SkippedUserDirs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Public", "Default", "Default User", "All Users", "defaultuser0", "WDAGUtilityAccount"
+    };
+
     public PolicyApplyOutcome ApplyDriveFreezePolicy(DriveFreezePolicy policy, DeepFreezeState currentDeepFreezeState)
     {
         if (currentDeepFreezeState == DeepFreezeState.Frozen && policy.Mode != DriveFreezeMode.None && !policy.ThawForMaintenance)
@@ -397,50 +415,85 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
 
         try
         {
-            if (policy.Backend == DriveFreezeBackend.UnifiedWriteFilter)
-            {
-                string uwfPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "uwfmgr.exe");
-                if (!File.Exists(uwfPath))
-                {
-                    return new PolicyApplyOutcome(false,
-                        "Máy không có Windows Unified Write Filter (uwfmgr.exe — chỉ hỗ trợ Windows 10/11 Enterprise, Education hoặc IoT). Hãy bật tính năng UWF hoặc chọn chế độ 'Khôi phục Baseline'.");
-                }
+            string uwfPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "uwfmgr.exe");
+            string baselineRoot = string.IsNullOrWhiteSpace(policy.BaselineSnapshotRoot)
+                ? @"C:\ProgramData\TouchTechLab\Baselines"
+                : policy.BaselineSnapshotRoot.TrimEnd('\\');
+            string manifestPath = Path.Combine(baselineRoot, "manifest.json");
 
-                var cmds = DriveFreezeCommandBuilder.BuildUwfCommands(policy);
-                foreach (string args in cmds)
+            // --- XẢ BĂNG (THAW) ---
+            if (policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance)
+            {
+                var thawArtifacts = new List<string>();
+                if (File.Exists(uwfPath))
                 {
-                    int rc = RunProcess(uwfPath, args, ignoreExitCode: args.StartsWith("volume unprotect", StringComparison.OrdinalIgnoreCase));
-                    if (rc != 0 && !args.StartsWith("volume unprotect", StringComparison.OrdinalIgnoreCase))
+                    var uwfThawCmds = DriveFreezeCommandBuilder.BuildUwfCommands(policy);
+                    foreach (string args in uwfThawCmds)
                     {
-                        return new PolicyApplyOutcome(false, $"Lệnh uwfmgr '{args}' trả về mã lỗi {rc}.", GeneratedArtifacts: cmds);
+                        RunProcess(uwfPath, args, ignoreExitCode: true);
+                        thawArtifacts.Add($"uwfmgr {args}");
                     }
                 }
 
-                string msg = policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance
-                    ? "Đã xả băng UWF. Cần khởi động lại máy học sinh để áp dụng."
-                    : $"Đã cấu hình đóng băng UWF ({policy.Mode}, giữ nguyên dữ liệu TouchTech Lab & thư mục bài tập). Cần khởi động lại máy để kích hoạt.";
-                return new PolicyApplyOutcome(true, msg, GeneratedArtifacts: cmds);
+                // Xóa marker Baseline để các lần khởi động sau KHÔNG khôi phục đè lên thay đổi mới của giáo viên
+                if (File.Exists(manifestPath))
+                {
+                    try { File.Delete(manifestPath); } catch { }
+                    thawArtifacts.Add("baseline manifest removed");
+                }
+
+                return new PolicyApplyOutcome(true,
+                    "Đã Xả băng ổ đĩa thành công (UWF & Baseline Restore). Hãy khởi động lại máy nếu đang dùng UWF để lưu vĩnh viễn các thay đổi mới.",
+                    GeneratedArtifacts: thawArtifacts);
+            }
+
+            // --- ĐÓNG BĂNG (FREEZE) ---
+            if (policy.Backend == DriveFreezeBackend.UnifiedWriteFilter)
+            {
+                if (!File.Exists(uwfPath))
+                {
+                    // Thử tự động bật tính năng UWF trên Windows 10/11 Enterprise / Education (không lỗi nếu là Pro/Home)
+                    RunProcess("dism.exe", "/Online /Enable-Feature /FeatureName:Client-UnifiedWriteFilter /All /NoRestart", ignoreExitCode: true);
+                }
+
+                if (File.Exists(uwfPath))
+                {
+                    // Đảm bảo thư mục ngoại lệ tồn tại trước khi add-exclusion
+                    foreach (string excl in DriveFreezeCommandBuilder.GetEffectiveExclusions(policy))
+                    {
+                        try
+                        {
+                            string? root = Path.GetPathRoot(excl);
+                            if (!string.IsNullOrEmpty(root) && Directory.Exists(root))
+                                Directory.CreateDirectory(excl);
+                        }
+                        catch { }
+                    }
+
+                    var cmds = DriveFreezeCommandBuilder.BuildUwfCommands(policy);
+                    foreach (string args in cmds)
+                    {
+                        bool tolerateError = args.StartsWith("volume unprotect", StringComparison.OrdinalIgnoreCase)
+                            || args.StartsWith("file add-exclusion", StringComparison.OrdinalIgnoreCase)
+                            || args.StartsWith("overlay set-type", StringComparison.OrdinalIgnoreCase);
+                        int rc = RunProcess(uwfPath, args, ignoreExitCode: tolerateError);
+                        if (rc != 0 && !tolerateError)
+                        {
+                            return new PolicyApplyOutcome(false, $"Lệnh uwfmgr '{args}' trả về mã lỗi {rc}.", GeneratedArtifacts: cmds);
+                        }
+                    }
+
+                    return new PolicyApplyOutcome(true,
+                        $"Đã bật Đóng băng UWF nhân Windows ({policy.Mode}, giữ dữ liệu TouchTech Lab). Cần khởi động lại máy học sinh để kích hoạt bảo vệ toàn bộ ổ đĩa.",
+                        GeneratedArtifacts: cmds);
+                }
+
+                // Tự động chuyển sang Baseline Snapshot & Khôi phục khi khởi động trên Windows Pro/Home (không có UWF)
+                return CaptureBaselineSnapshot(policy, baselineRoot, manifestPath, autoFallbackFromUwf: true);
             }
             else
             {
-                var cmds = DriveFreezeCommandBuilder.BuildBaselineRestoreCommands(policy);
-                if (policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance)
-                {
-                    return new PolicyApplyOutcome(true, "Đã chuyển chế độ Baseline Restore sang trạng thái xả băng (không khôi phục khi khởi động).");
-                }
-
-                Directory.CreateDirectory(policy.BaselineSnapshotRoot);
-                foreach (string args in cmds)
-                {
-                    // robocopy exit codes 0..7 indicate success/partial copy without fatal error
-                    int rc = RunProcess("robocopy.exe", args, ignoreExitCode: true);
-                    if (rc >= 8)
-                    {
-                        return new PolicyApplyOutcome(false, $"Robocopy Baseline Restore lỗi mã {rc}.", GeneratedArtifacts: cmds);
-                    }
-                }
-
-                return new PolicyApplyOutcome(true, $"Đã thực thi đồng bộ Baseline Restore ({policy.Mode}).", GeneratedArtifacts: cmds);
+                return CaptureBaselineSnapshot(policy, baselineRoot, manifestPath, autoFallbackFromUwf: false);
             }
         }
         catch (Exception ex)
@@ -448,6 +501,152 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
             return new PolicyApplyOutcome(false, $"Lỗi áp dụng chính sách đóng băng ổ đĩa: {ex.Message}");
         }
     }
+
+    private PolicyApplyOutcome CaptureBaselineSnapshot(DriveFreezePolicy policy, string baselineRoot, string manifestPath, bool autoFallbackFromUwf)
+    {
+        Directory.CreateDirectory(baselineRoot);
+        var exclusions = DriveFreezeCommandBuilder.GetEffectiveExclusions(policy);
+        var capturedEntries = new List<BaselineFolderEntry>();
+        var executed = new List<string>();
+
+        bool freezeC = policy.Mode is DriveFreezeMode.FreezeC or DriveFreezeMode.FreezeBothCAndD;
+        bool freezeD = policy.Mode is DriveFreezeMode.FreezeD or DriveFreezeMode.FreezeBothCAndD;
+
+        if (freezeC)
+        {
+            string usersRoot = @"C:\Users";
+            if (Directory.Exists(usersRoot))
+            {
+                foreach (string userDir in Directory.GetDirectories(usersRoot))
+                {
+                    string userName = Path.GetFileName(userDir);
+                    if (SkippedUserDirs.Contains(userName)) continue;
+
+                    foreach (string sub in StudentProfileFreezeSubfolders)
+                    {
+                        string livePath = Path.Combine(userDir, sub);
+                        if (!Directory.Exists(livePath)) continue;
+
+                        string safeSub = sub.Replace('\\', '_');
+                        string snapPath = Path.Combine(baselineRoot, "Users", userName, safeSub);
+                        Directory.CreateDirectory(snapPath);
+                        string args = $@"""{livePath}"" ""{snapPath}"" /MIR /R:1 /W:1 /NP /NFL /NDL /XJ";
+                        int rc = RunProcess("robocopy.exe", args, ignoreExitCode: true);
+                        if (rc < 8)
+                        {
+                            capturedEntries.Add(new BaselineFolderEntry(livePath, snapPath, "C"));
+                            executed.Add($"snapshot {livePath}");
+                        }
+                    }
+                }
+            }
+
+            string pubDesktop = @"C:\Users\Public\Desktop";
+            if (Directory.Exists(pubDesktop))
+            {
+                string snapPub = Path.Combine(baselineRoot, "Public_Desktop");
+                Directory.CreateDirectory(snapPub);
+                if (RunProcess("robocopy.exe", $@"""{pubDesktop}"" ""{snapPub}"" /MIR /R:1 /W:1 /NP /NFL /NDL /XJ", ignoreExitCode: true) < 8)
+                {
+                    capturedEntries.Add(new BaselineFolderEntry(pubDesktop, snapPub, "C"));
+                    executed.Add($"snapshot {pubDesktop}");
+                }
+            }
+        }
+
+        if (freezeD && Directory.Exists(@"D:\"))
+        {
+            string snapD = Path.Combine(baselineRoot, "DriveD");
+            Directory.CreateDirectory(snapD);
+            var xdList = new List<string> { @"""D:\System Volume Information""", @"""D:\$RECYCLE.BIN""" };
+            foreach (string excl in exclusions.Where(p => p.StartsWith("D:", StringComparison.OrdinalIgnoreCase)))
+            {
+                xdList.Add($@"""{excl}""");
+            }
+            string xdClause = " /XD " + string.Join(" ", xdList);
+            string args = $@"""D:\"" ""{snapD}"" /MIR /R:1 /W:1 /NP /NFL /NDL /XJ{xdClause}";
+            int rc = RunProcess("robocopy.exe", args, ignoreExitCode: true);
+            if (rc < 8)
+            {
+                capturedEntries.Add(new BaselineFolderEntry(@"D:\", snapD, "D"));
+                executed.Add(@"snapshot D:\");
+            }
+        }
+
+        var manifest = new BaselineManifest(policy.Mode, DateTime.UtcNow, capturedEntries, exclusions.ToList());
+        File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+
+        string prefix = autoFallbackFromUwf
+            ? "Windows Pro/Home không hỗ trợ UWF nhân hệ điều hành — đã tự động chuyển sang Đóng băng Baseline"
+            : "Đã chụp ảnh gốc & bật Đóng băng Baseline";
+        return new PolicyApplyOutcome(true,
+            $"{prefix} ({policy.Mode}, {capturedEntries.Count} vùng: Downloads, Desktop, Documents, ứng dụng người dùng & ổ D:). Mọi tệp tải về/thay đổi sẽ tự quay về ban đầu mỗi khi khởi động lại máy.",
+            GeneratedArtifacts: executed);
+    }
+
+    /// <summary>
+    /// Called automatically on Windows startup by TouchTechLabStudentService when DriveFreeze is active.
+    /// Reverts Downloads, Desktop, Documents, user-installed Programs, and Drive D back to the clean baseline snapshot.
+    /// </summary>
+    public PolicyApplyOutcome RunBootBaselineRestoreIfFrozen(DriveFreezePolicy policy)
+    {
+        if (policy.Mode == DriveFreezeMode.None || policy.ThawForMaintenance)
+        {
+            return new PolicyApplyOutcome(true, "Ổ đĩa đang ở trạng thái mở băng (không khôi phục Baseline).");
+        }
+
+        string baselineRoot = string.IsNullOrWhiteSpace(policy.BaselineSnapshotRoot)
+            ? @"C:\ProgramData\TouchTechLab\Baselines"
+            : policy.BaselineSnapshotRoot.TrimEnd('\\');
+        string manifestPath = Path.Combine(baselineRoot, "manifest.json");
+        if (!File.Exists(manifestPath))
+        {
+            return new PolicyApplyOutcome(true, "Không có Baseline manifest (đang dùng UWF hoặc chưa chụp gốc).");
+        }
+
+        try
+        {
+            var manifest = JsonSerializer.Deserialize<BaselineManifest>(File.ReadAllText(manifestPath));
+            if (manifest is null || manifest.Entries.Count == 0)
+            {
+                return new PolicyApplyOutcome(true, "Baseline manifest trống — bỏ qua để đảm bảo an toàn dữ liệu.");
+            }
+
+            int restored = 0;
+            foreach (var entry in manifest.Entries)
+            {
+                if (!Directory.Exists(entry.SnapshotPath)) continue;
+
+                var xdList = new List<string>();
+                if (entry.DriveLetter.Equals("D", StringComparison.OrdinalIgnoreCase))
+                {
+                    xdList.Add(@"""D:\System Volume Information""");
+                    xdList.Add(@"""D:\$RECYCLE.BIN""");
+                }
+                foreach (string excl in manifest.Exclusions)
+                {
+                    if (excl.StartsWith(entry.DriveLetter + ":", StringComparison.OrdinalIgnoreCase))
+                    {
+                        xdList.Add($@"""{excl}""");
+                    }
+                }
+
+                string xdClause = xdList.Count > 0 ? " /XD " + string.Join(" ", xdList) : string.Empty;
+                Directory.CreateDirectory(entry.LivePath);
+                int rc = RunProcess("robocopy.exe", $@"""{entry.SnapshotPath}"" ""{entry.LivePath}"" /MIR /R:1 /W:1 /NP /NFL /NDL /XJ{xdClause}", ignoreExitCode: true);
+                if (rc < 8) restored++;
+            }
+
+            return new PolicyApplyOutcome(true, $"Đã tự động khôi phục {restored}/{manifest.Entries.Count} vùng dữ liệu gốc khi khởi động Windows.");
+        }
+        catch (Exception ex)
+        {
+            return new PolicyApplyOutcome(false, $"Lỗi khôi phục Baseline khi khởi động: {ex.Message}");
+        }
+    }
+
+    private sealed record BaselineFolderEntry(string LivePath, string SnapshotPath, string DriveLetter);
+    private sealed record BaselineManifest(DriveFreezeMode Mode, DateTime CapturedAtUtc, List<BaselineFolderEntry> Entries, List<string> Exclusions);
 
     public PolicyApplyOutcome ApplyTamperProtectionPolicy(TamperProtectionPolicy policy)
     {

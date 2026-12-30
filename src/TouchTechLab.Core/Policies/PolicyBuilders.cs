@@ -174,6 +174,7 @@ public static class DriveFreezeCommandBuilder
 
         int overlayMb = Math.Clamp(policy.OverlayMaxSizeMb, 512, 16384);
         cmds.Add("filter enable");
+        cmds.Add("overlay set-type RAM");
         cmds.Add($"overlay set-size {overlayMb}");
 
         bool freezeC = policy.Mode is DriveFreezeMode.FreezeC or DriveFreezeMode.FreezeBothCAndD;

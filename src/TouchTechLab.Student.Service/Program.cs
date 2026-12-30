@@ -74,6 +74,16 @@ public sealed class StudentAgentWorker : BackgroundService
         _logger.LogInformation("Khởi chạy TouchTechLabStudentService (DeviceId={DeviceId}, Server={Host}:{Port})",
             options.DeviceId, options.ServerHost, options.ServerPort);
 
+        // Nếu máy đang ở chế độ Đóng băng Baseline (Windows Pro/Home), tự động khôi phục Downloads/Desktop/Documents/Ổ D về nguyên trạng ngay khi Windows khởi động
+        if (_agent.ActivePolicy.DriveFreeze.Mode != TouchTechLab.Core.Enums.DriveFreezeMode.None && !_agent.ActivePolicy.DriveFreeze.ThawForMaintenance)
+        {
+            _ = Task.Run(() =>
+            {
+                var bootOutcome = policyExecutor.RunBootBaselineRestoreIfFrozen(_agent.ActivePolicy.DriveFreeze);
+                _logger.LogInformation("Khôi phục Baseline khi khởi động: {Succeeded} — {Message}", bootOutcome.Succeeded, bootOutcome.Message);
+            }, stoppingToken);
+        }
+
         await _agent.StartAsync(stoppingToken).ConfigureAwait(false);
         _ = Task.Run(() => RunTrayWatchdogLoopAsync(stoppingToken), stoppingToken);
         await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(false);
