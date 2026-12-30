@@ -66,10 +66,11 @@
           </DockPanel>
         </Border>
 
-        <!-- Teacher Profile Summary Card (Matches Academic Portal Left Profile Area) -->
-        <Border DockPanel.Dock="Top" Padding="14,14"
-                Background="{DynamicResource SidebarBackgroundBrush}"
-                BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1"
+        <!-- Teacher Profile Summary Card (Bấm trực tiếp để đăng nhập Google & cập nhật Phòng / Trường / Tỉnh thành) -->
+        <Button DockPanel.Dock="Top" Click="OnEditTeacherProfileClick" Cursor="Hand"
+                ToolTip="Bấm để đăng ký/đăng nhập Google và cập nhật Tên phòng, Trường học, Tỉnh/Thành phố"
+                HorizontalContentAlignment="Stretch" Padding="14,12" BorderThickness="0,0,0,1"
+                Background="{DynamicResource SidebarBackgroundBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}"
                 Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVis}}">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Border Width="42" Height="42" CornerRadius="21" Background="{DynamicResource PrimarySoftBrush}"
@@ -77,15 +78,17 @@
               <TextBlock FontFamily="{StaticResource IconFontFamily}" Text="&#xE77B;" FontSize="19"
                          Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
-            <StackPanel VerticalAlignment="Center">
+            <StackPanel VerticalAlignment="Center" MaxWidth="154">
               <TextBlock Text="{Binding CurrentUserDisplay}" FontSize="13.5" FontWeight="SemiBold"
-                         Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
-              <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0">
+                         Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+              <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
                 <Run Text="Phòng: " /><Run Text="{Binding TeacherRoomName, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
               </TextBlock>
+              <TextBlock Text="{Binding TeacherSchoolSummary}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                         Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
             </StackPanel>
           </StackPanel>
-        </Border>
+        </Button>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,12">
           <ItemsControl ItemsSource="{Binding NavigationGroups}">
@@ -1134,33 +1137,121 @@
         <!-- 12. ADMINISTRATION (TAMPER PROTECTION + OFFLINE EMERGENCY RECOVERY) PAGE -->
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       Visibility="{Binding ActiveSection, Converter={StaticResource EqualsToVis}, ConverterParameter=Administration}">
-          <UniformGrid Columns="2" MaxWidth="1180" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="8,16">
-            <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="0,0,12,0">
+          <StackPanel MaxWidth="1220" HorizontalAlignment="Stretch" Margin="8,12">
+            <!-- QUẢN LÝ TÀI KHOẢN GIÁO VIÊN ĐÃ ĐĂNG KÝ (CHẾ ĐỘ ADMIN) -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="0,0,0,16">
               <StackPanel>
-                <TextBlock Text="Chống tắt bằng Task Manager (Mật khẩu Admin)" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,14" />
-                <CheckBox Content="Bật chế độ chống tắt ứng dụng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectionEnabled}" />
-                <CheckBox Content="Chặn mở Task Manager (tài khoản học sinh)" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperBlockTaskManager}" />
-                <CheckBox Content="Khóa quyền dừng Windows Service" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectServiceStop}" />
-                <CheckBox Content="Tự khởi chạy lại Student Tray nếu bị đóng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperAutoRelaunchTray}" Margin="0,4,0,14" />
-                <TextBlock Text="Mật khẩu Quản trị viên để thoát" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                <PasswordBox x:Name="AdminTamperPasswordBox" Height="40" Padding="10,6" Margin="0,0,0,16"
-                             BorderBrush="{DynamicResource SurfaceBorderBrush}" VerticalContentAlignment="Center" />
-                <Button Content="Áp dụng chế độ bảo vệ" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanManageTamperProtection}" Click="OnApplyTamperProtectionClick" />
+                <DockPanel Margin="0,0,0,16">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="+ Đăng ký / Đăng nhập Google" Style="{StaticResource PrimaryButtonStyle}" Height="36" Padding="14,0" Margin="0,0,8,0" Click="OnEditTeacherProfileClick" />
+                    <Button Content="↻ Tải lại" Style="{StaticResource SecondaryButtonStyle}" Height="36" Padding="12,0" Command="{Binding RefreshRegisteredTeachersCommand}" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="Quản lý Giáo viên đã đăng ký (Google Account • 1 Phòng / Tài khoản)" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="Theo dõi số lượng giáo viên đăng ký, phòng máy phụ trách, trường học và tỉnh/thành phố." FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                  </StackPanel>
+                </DockPanel>
+
+                <!-- 3 THẺ THỐNG KÊ ADMIN -->
+                <UniformGrid Columns="3" Margin="0,0,0,16">
+                  <Border Background="{DynamicResource ScreenSurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="16,12" Margin="0,0,8,0">
+                    <StackPanel>
+                      <TextBlock Text="Tổng tài khoản đã đăng ký" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Text="{Binding TotalRegisteredTeachersCount}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
+                    </StackPanel>
+                  </Border>
+                  <Border Background="{DynamicResource ScreenSurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="16,12" Margin="4,0,4,0">
+                    <StackPanel>
+                      <TextBlock Text="Phòng máy đang quản lý (1 phòng/TK)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Text="{Binding ActiveTeacherRoomsCount}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}" Margin="0,4,0,0" />
+                    </StackPanel>
+                  </Border>
+                  <Border Background="{DynamicResource ScreenSurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="16,12" Margin="8,0,0,0">
+                    <StackPanel>
+                      <TextBlock Text="Số trường học đã cập nhật" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                      <TextBlock Text="{Binding DistinctSchoolsCount}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource InfoBrush}" Margin="0,4,0,0" />
+                    </StackPanel>
+                  </Border>
+                </UniformGrid>
+
+                <!-- BẢNG DANH SÁCH GIÁO VIÊN -->
+                <DataGrid ItemsSource="{Binding RegisteredTeachers}" SelectedItem="{Binding SelectedRegisteredTeacher}"
+                          Style="{StaticResource ModernDataGridStyle}" MaxHeight="260" Margin="0,0,0,12">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Họ và tên" Binding="{Binding DisplayName}" Width="1.2*" />
+                    <DataGridTextColumn Header="Email Google" Binding="{Binding GoogleEmail}" Width="1.4*" />
+                    <DataGridTextColumn Header="Phòng máy (1 TK)" Binding="{Binding AssignedRoomName}" Width="1*" />
+                    <DataGridTextColumn Header="Trường học" Binding="{Binding SchoolName}" Width="1.3*" />
+                    <DataGridTextColumn Header="Tỉnh / Thành" Binding="{Binding Province}" Width="1*" />
+                    <DataGridTextColumn Header="Vai trò" Binding="{Binding Role}" Width="0.8*" />
+                    <DataGridCheckBoxColumn Header="Hoạt động" Binding="{Binding IsActive, Mode=OneWay}" Width="0.7*" />
+                    <DataGridTextColumn Header="Ngày đăng ký" Binding="{Binding CreatedAtUtc, StringFormat=dd/MM/yyyy}" Width="0.9*" />
+                  </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                  <Button Content="Khóa / Mở khóa tài khoản" Style="{StaticResource SecondaryButtonStyle}" Height="36" Padding="14,0" Margin="0,0,8,0"
+                          IsEnabled="{Binding IsSuperAdmin}" Command="{Binding ToggleSelectedTeacherActiveCommand}" />
+                  <Button Content="Xóa tài khoản đã chọn" Style="{StaticResource DangerButtonStyle}" Height="36" Padding="14,0"
+                          IsEnabled="{Binding IsSuperAdmin}" Command="{Binding DeleteSelectedTeacherCommand}" />
+                </StackPanel>
+
+                <!-- CẤU HÌNH GOOGLE OAUTH & ĐỒNG BỘ CLOUD -->
+                <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                  <StackPanel>
+                    <TextBlock Text="Cấu hình Google OAuth 2.0 &amp; Đồng bộ danh sách Admin (tùy chọn)" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel Grid.Column="0">
+                        <TextBlock Text="Google OAuth Desktop Client ID" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding GoogleOAuthClientId}" Style="{StaticResource ModernTextBoxStyle}" Height="36" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="URL Đồng bộ Cloud (Firebase / REST JSON)" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding CloudRegistryUrl}" Style="{StaticResource ModernTextBoxStyle}" Height="36" />
+                      </StackPanel>
+                      <Button Grid.Column="4" Content="Lưu cấu hình" Style="{StaticResource PrimaryButtonStyle}" Height="36" Padding="16,0" VerticalAlignment="Bottom"
+                              Command="{Binding SaveGoogleAuthSettingsCommand}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
               </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="12,0,0,0">
-              <StackPanel>
-                <TextBlock Text="Phục hồi khẩn cấp ngoại tuyến" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,14" />
-                <TextBlock Text="Mã thiết bị (DeviceId)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                <TextBox Text="{Binding RecoveryDeviceId}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,12" />
-                <TextBlock Text="Chuỗi thử thách (Challenge)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
-                <TextBox Text="{Binding RecoveryChallengeNonce}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,14" />
-                <Button Content="Sinh mã mở khóa khẩn cấp" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding GenerateEmergencyRecoveryCodeCommand}" Margin="0,0,0,14" />
-                <TextBox Text="{Binding GeneratedRecoveryCode, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource ModernTextBoxStyle}" FontWeight="Bold" />
-              </StackPanel>
-            </Border>
-          </UniformGrid>
+            <UniformGrid Columns="2">
+              <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="0,0,10,0">
+                <StackPanel>
+                  <TextBlock Text="Chống tắt bằng Task Manager (Mật khẩu Admin)" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,14" />
+                  <CheckBox Content="Bật chế độ chống tắt ứng dụng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectionEnabled}" />
+                  <CheckBox Content="Chặn mở Task Manager (tài khoản học sinh)" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperBlockTaskManager}" />
+                  <CheckBox Content="Khóa quyền dừng Windows Service" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperProtectServiceStop}" />
+                  <CheckBox Content="Tự khởi chạy lại Student Tray nếu bị đóng" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TamperAutoRelaunchTray}" Margin="0,4,0,14" />
+                  <TextBlock Text="Mật khẩu Quản trị viên để thoát" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                  <PasswordBox x:Name="AdminTamperPasswordBox" Height="40" Padding="10,6" Margin="0,0,0,16"
+                               BorderBrush="{DynamicResource SurfaceBorderBrush}" VerticalContentAlignment="Center" />
+                  <Button Content="Áp dụng chế độ bảo vệ" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanManageTamperProtection}" Click="OnApplyTamperProtectionClick" />
+                </StackPanel>
+              </Border>
+
+              <Border Style="{StaticResource CardBorderStyle}" Padding="24" Margin="10,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="Phục hồi khẩn cấp ngoại tuyến" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,14" />
+                  <TextBlock Text="Mã thiết bị (DeviceId)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                  <TextBox Text="{Binding RecoveryDeviceId}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,12" />
+                  <TextBlock Text="Chuỗi thử thách (Challenge)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                  <TextBox Text="{Binding RecoveryChallengeNonce}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,14" />
+                  <Button Content="Sinh mã mở khóa khẩn cấp" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding GenerateEmergencyRecoveryCodeCommand}" Margin="0,0,0,14" />
+                  <TextBox Text="{Binding GeneratedRecoveryCode, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource ModernTextBoxStyle}" FontWeight="Bold" />
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+          </StackPanel>
         </ScrollViewer>
 
         <!-- 13. AUTO-UPDATE PAGE -->

@@ -104,7 +104,14 @@ public sealed record UserAccount
     public string PasswordHash { get; init; } = string.Empty;
     public bool IsActive { get; init; } = true;
     public List<string> AssignedLabIds { get; init; } = new();
+    public string GoogleEmail { get; init; } = string.Empty;
+    public string GoogleSubjectId { get; init; } = string.Empty;
+    public string AssignedRoomName { get; init; } = "PHONG-MAY-01";
+    public string SchoolName { get; init; } = string.Empty;
+    public string Province { get; init; } = string.Empty;
+    public int MaxManagedLabs { get; init; } = 1;
     public DateTime CreatedAtUtc { get; init; } = DateTime.UtcNow;
+    public DateTime? LastLoginAtUtc { get; init; }
 }
 
 public sealed record AuthenticatedSession(

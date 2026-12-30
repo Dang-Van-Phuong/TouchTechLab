@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TouchTechLab.Core.Enums;
@@ -178,8 +179,18 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "2.0.2";
+    [ObservableProperty] private string _currentAppVersion = "2.1.0";
     [ObservableProperty] private string _lastCreatedSharedFolderPath = @"D:\TouchTechLab_Shared\BaiTap_Chung";
+    [ObservableProperty] private string _currentTeacherEmail = string.Empty;
+    [ObservableProperty] private string _currentSchoolName = string.Empty;
+    [ObservableProperty] private string _currentProvince = string.Empty;
+    [ObservableProperty] private string _googleOAuthClientId = string.Empty;
+    [ObservableProperty] private string _googleOAuthClientSecret = string.Empty;
+    [ObservableProperty] private string _cloudRegistryUrl = string.Empty;
+    [ObservableProperty] private UserAccount? _selectedRegisteredTeacher;
+    [ObservableProperty] private int _totalRegisteredTeachersCount;
+    [ObservableProperty] private int _activeTeacherRoomsCount;
+    [ObservableProperty] private int _distinctSchoolsCount;
     [ObservableProperty] private string? _broadcastSourceStudentDeviceId;
     [ObservableProperty] private string _teacherRoomName = "PHONG-MAY-01";
     [ObservableProperty] private string _roomSaveFeedback = string.Empty;
@@ -298,6 +309,21 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     public bool CanExecuteEmergencyStop => CanMultiControl && MultiControlState is MultiControlSessionState.Running or MultiControlSessionState.Paused;
     public bool CanExecutePowerAction => CanPowerControl && TotalMachinesCount > 0;
 
+    public bool IsSuperAdmin => CurrentSession?.Role == UserRole.SuperAdmin;
+    public string TeacherSchoolSummary
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(CurrentSchoolName) && !string.IsNullOrWhiteSpace(CurrentProvince))
+                return $"{CurrentSchoolName} • {CurrentProvince}";
+            if (!string.IsNullOrWhiteSpace(CurrentSchoolName))
+                return CurrentSchoolName;
+            if (!string.IsNullOrWhiteSpace(CurrentProvince))
+                return CurrentProvince;
+            return "Bấm để cập nhật Trường & Tỉnh/Thành";
+        }
+    }
+
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; } = new();
     public ObservableCollection<NavigationGroupViewModel> NavigationGroups { get; } = new();
     public ObservableCollection<LabRoom> Labs { get; } = new();
@@ -309,6 +335,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     public ObservableCollection<WallpaperLibraryItem> Wallpapers { get; } = new();
     public ObservableCollection<ApprovedSoftwarePackage> ApprovedPackages { get; } = new();
     public ObservableCollection<CommandExecutionResult> LastCommandResults { get; } = new();
+    public ObservableCollection<UserAccount> RegisteredTeachers { get; } = new();
 
     public TeacherServer Server => _server;
 
@@ -320,9 +347,13 @@ public sealed partial class TeacherMainViewModel : ObservableObject
 
         BuildNavigationItems();
         WireServerEvents();
+        LoadGoogleAuthSettingsAndProfile();
         RefreshAllData();
+        ReloadRegisteredTeachersFromDb();
     }
 
+    partial void OnCurrentSchoolNameChanged(string value) => OnPropertyChanged(nameof(TeacherSchoolSummary));
+    partial void OnCurrentProvinceChanged(string value) => OnPropertyChanged(nameof(TeacherSchoolSummary));
     partial void OnIsSidebarCollapsedChanged(bool value) => OnPropertyChanged(nameof(SidebarWidth));
     partial void OnThumbnailCardWidthChanged(double value) => OnPropertyChanged(nameof(ThumbnailImageHeight));
     partial void OnMultiControlStateChanged(MultiControlSessionState value) => OnPropertyChanged(nameof(CanExecuteEmergencyStop));
@@ -332,6 +363,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     partial void OnCurrentSessionChanged(AuthenticatedSession? value)
     {
         OnPropertyChanged(nameof(CurrentUserDisplay));
+        OnPropertyChanged(nameof(IsSuperAdmin));
         OnPropertyChanged(nameof(CanLockUnlock));
         OnPropertyChanged(nameof(CanMultiControl));
         OnPropertyChanged(nameof(CanBroadcast));
@@ -1819,6 +1851,200 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     {
         MuteAudio = false;
         await ApplyDeviceControlAsync();
+    }
+
+    // ==================== MULTI-TEACHER GOOGLE ACCOUNT & ADMIN REGISTRY ====================
+    private static string GoogleSettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "TouchTechLab", "google_auth_settings.json");
+
+    private void LoadGoogleAuthSettingsAndProfile()
+    {
+        try
+        {
+            if (File.Exists(GoogleSettingsPath))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(GoogleSettingsPath));
+                var r = doc.RootElement;
+                if (r.TryGetProperty("GoogleOAuthClientId", out var cid)) GoogleOAuthClientId = cid.GetString() ?? "";
+                if (r.TryGetProperty("GoogleOAuthClientSecret", out var cs)) GoogleOAuthClientSecret = cs.GetString() ?? "";
+                if (r.TryGetProperty("CloudRegistryUrl", out var cu)) CloudRegistryUrl = cu.GetString() ?? "";
+                if (r.TryGetProperty("CurrentTeacherEmail", out var em)) CurrentTeacherEmail = em.GetString() ?? "";
+                if (r.TryGetProperty("CurrentSchoolName", out var sc)) CurrentSchoolName = sc.GetString() ?? "";
+                if (r.TryGetProperty("CurrentProvince", out var pr)) CurrentProvince = pr.GetString() ?? "";
+            }
+        }
+        catch { }
+    }
+
+    [RelayCommand]
+    private void SaveGoogleAuthSettings()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(GoogleSettingsPath)!);
+            var obj = new
+            {
+                GoogleOAuthClientId,
+                GoogleOAuthClientSecret,
+                CloudRegistryUrl,
+                CurrentTeacherEmail,
+                CurrentSchoolName,
+                CurrentProvince
+            };
+            File.WriteAllText(GoogleSettingsPath, JsonSerializer.Serialize(obj, new JsonSerializerOptions { WriteIndented = true }));
+            StatusBanner = "Đã lưu cấu hình Google OAuth & Đồng bộ quản trị.";
+        }
+        catch (Exception ex)
+        {
+            StatusBanner = $"Lỗi lưu cấu hình Google: {ex.Message}";
+        }
+    }
+
+    public async Task RegisterOrUpdateGoogleTeacherAsync(
+        string googleEmail,
+        string googleSub,
+        string displayName,
+        string roomName,
+        string schoolName,
+        string province)
+    {
+        string cleanEmail = googleEmail.Trim();
+        string cleanRoom = string.IsNullOrWhiteSpace(roomName) ? "PHONG-MAY-01" : roomName.Trim();
+        string cleanName = string.IsNullOrWhiteSpace(displayName) ? cleanEmail : displayName.Trim();
+
+        var existing = _server.Database.FindUserByGoogleEmail(cleanEmail);
+        var account = existing is not null
+            ? existing with
+            {
+                DisplayName = cleanName,
+                GoogleEmail = cleanEmail,
+                GoogleSubjectId = string.IsNullOrWhiteSpace(googleSub) ? existing.GoogleSubjectId : googleSub,
+                AssignedRoomName = cleanRoom,
+                SchoolName = schoolName.Trim(),
+                Province = province.Trim(),
+                MaxManagedLabs = 1,
+                LastLoginAtUtc = DateTime.UtcNow
+            }
+            : new UserAccount
+            {
+                UserId = Guid.NewGuid().ToString("N"),
+                Username = cleanEmail,
+                DisplayName = cleanName,
+                Role = UserRole.Teacher,
+                PasswordHash = PasswordHasher.HashPassword(Guid.NewGuid().ToString("N")),
+                IsActive = true,
+                GoogleEmail = cleanEmail,
+                GoogleSubjectId = googleSub,
+                AssignedRoomName = cleanRoom,
+                SchoolName = schoolName.Trim(),
+                Province = province.Trim(),
+                MaxManagedLabs = 1,
+                CreatedAtUtc = DateTime.UtcNow,
+                LastLoginAtUtc = DateTime.UtcNow
+            };
+
+        _server.Database.UpsertUser(account);
+
+        CurrentTeacherEmail = account.GoogleEmail;
+        CurrentSchoolName = account.SchoolName;
+        CurrentProvince = account.Province;
+        TeacherRoomName = account.AssignedRoomName;
+        SaveTeacherRoomName();
+
+        // Giữ nguyên quyền SuperAdmin nếu đang ở chế độ Admin, ngược lại đăng nhập phiên Giáo viên
+        if (CurrentSession is null || CurrentSession.Role != UserRole.SuperAdmin)
+        {
+            CurrentSession = new AuthenticatedSession(
+                Guid.NewGuid().ToString("N"),
+                account.UserId,
+                account.Username,
+                account.DisplayName,
+                account.Role,
+                RbacPolicy.GetPermissionsForRole(account.Role),
+                DateTime.UtcNow);
+        }
+        else
+        {
+            CurrentSession = CurrentSession with { DisplayName = account.DisplayName };
+        }
+
+        SaveGoogleAuthSettings();
+        ReloadRegisteredTeachersFromDb();
+
+        if (!string.IsNullOrWhiteSpace(CloudRegistryUrl))
+        {
+            var svc = new GoogleAuthService();
+            await svc.SyncTeacherToCloudAsync(CloudRegistryUrl, account);
+        }
+
+        StatusBanner = $"Đã cập nhật hồ sơ {account.DisplayName} ({account.GoogleEmail}) — Phòng: {account.AssignedRoomName}, Trường: {account.SchoolName} ({account.Province}).";
+    }
+
+    private void ReloadRegisteredTeachersFromDb()
+    {
+        var users = _server.Database.GetUsers();
+        RegisteredTeachers.Clear();
+        foreach (var u in users)
+        {
+            RegisteredTeachers.Add(u);
+        }
+        TotalRegisteredTeachersCount = RegisteredTeachers.Count;
+        ActiveTeacherRoomsCount = RegisteredTeachers.Count(u => u.IsActive && !string.IsNullOrWhiteSpace(u.AssignedRoomName));
+        DistinctSchoolsCount = RegisteredTeachers
+            .Where(u => !string.IsNullOrWhiteSpace(u.SchoolName))
+            .Select(u => u.SchoolName.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+    }
+
+    [RelayCommand]
+    private async Task RefreshRegisteredTeachersAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(CloudRegistryUrl))
+        {
+            var svc = new GoogleAuthService();
+            var cloudUsers = await svc.FetchCloudTeachersAsync(CloudRegistryUrl);
+            foreach (var cu in cloudUsers)
+            {
+                if (!string.IsNullOrWhiteSpace(cu.GoogleEmail) && _server.Database.FindUserByGoogleEmail(cu.GoogleEmail) is null)
+                {
+                    _server.Database.UpsertUser(cu);
+                }
+            }
+        }
+        ReloadRegisteredTeachersFromDb();
+        StatusBanner = $"Đã cập nhật danh sách quản trị: {TotalRegisteredTeachersCount} tài khoản đã đăng ký.";
+    }
+
+    [RelayCommand]
+    private void ToggleSelectedTeacherActive()
+    {
+        if (!EnsureLoggedIn() || SelectedRegisteredTeacher is null) return;
+        if (SelectedRegisteredTeacher.Role == UserRole.SuperAdmin)
+        {
+            StatusBanner = "Không thể khóa tài khoản SuperAdmin mặc định.";
+            return;
+        }
+        bool next = !SelectedRegisteredTeacher.IsActive;
+        _server.Database.SetUserActive(SelectedRegisteredTeacher.UserId, next);
+        ReloadRegisteredTeachersFromDb();
+        StatusBanner = next ? "Đã mở khóa tài khoản giáo viên." : "Đã khóa tài khoản giáo viên.";
+    }
+
+    [RelayCommand]
+    private void DeleteSelectedTeacher()
+    {
+        if (!EnsureLoggedIn() || SelectedRegisteredTeacher is null) return;
+        if (SelectedRegisteredTeacher.Role == UserRole.SuperAdmin)
+        {
+            StatusBanner = "Không thể xóa tài khoản SuperAdmin mặc định.";
+            return;
+        }
+        string name = SelectedRegisteredTeacher.DisplayName;
+        _server.Database.DeleteUser(SelectedRegisteredTeacher.UserId);
+        ReloadRegisteredTeachersFromDb();
+        StatusBanner = $"Đã xóa tài khoản '{name}'.";
     }
 
     private bool EnsureLoggedIn()

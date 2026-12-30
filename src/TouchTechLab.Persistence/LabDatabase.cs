@@ -542,22 +542,78 @@ ON CONFLICT(group_id) DO UPDATE SET
         return list;
     }
 
-    // --- Users & Auth ---
+    // --- Users & Auth (Multi-Teacher Google Account + 1 Room / Teacher) ---
+    private void EnsureExtendedUserColumns(SqliteConnection conn)
+    {
+        string[] alters =
+        {
+            "ALTER TABLE users ADD COLUMN google_email TEXT NOT NULL DEFAULT '';",
+            "ALTER TABLE users ADD COLUMN google_sub TEXT NOT NULL DEFAULT '';",
+            "ALTER TABLE users ADD COLUMN assigned_room_name TEXT NOT NULL DEFAULT 'PHONG-MAY-01';",
+            "ALTER TABLE users ADD COLUMN school_name TEXT NOT NULL DEFAULT '';",
+            "ALTER TABLE users ADD COLUMN province TEXT NOT NULL DEFAULT '';",
+            "ALTER TABLE users ADD COLUMN max_managed_labs INTEGER NOT NULL DEFAULT 1;",
+            "ALTER TABLE users ADD COLUMN last_login_utc TEXT;"
+        };
+        foreach (string sql in alters)
+        {
+            try
+            {
+                using var alterCmd = conn.CreateCommand();
+                alterCmd.CommandText = sql;
+                alterCmd.ExecuteNonQuery();
+            }
+            catch { /* Column already exists */ }
+        }
+    }
+
+    private static UserAccount ReadUserRow(SqliteDataReader r) => new()
+    {
+        UserId = r.GetString(0),
+        Username = r.GetString(1),
+        DisplayName = r.GetString(2),
+        Role = (UserRole)r.GetInt32(3),
+        PasswordHash = r.GetString(4),
+        IsActive = r.GetInt32(5) == 1,
+        AssignedLabIds = JsonSerializer.Deserialize<List<string>>(r.GetString(6), JsonOptions) ?? new(),
+        CreatedAtUtc = DateTime.Parse(r.GetString(7)).ToUniversalTime(),
+        GoogleEmail = r.IsDBNull(8) ? string.Empty : r.GetString(8),
+        GoogleSubjectId = r.IsDBNull(9) ? string.Empty : r.GetString(9),
+        AssignedRoomName = r.IsDBNull(10) || string.IsNullOrWhiteSpace(r.GetString(10)) ? "PHONG-MAY-01" : r.GetString(10),
+        SchoolName = r.IsDBNull(11) ? string.Empty : r.GetString(11),
+        Province = r.IsDBNull(12) ? string.Empty : r.GetString(12),
+        MaxManagedLabs = r.IsDBNull(13) ? 1 : Math.Max(1, r.GetInt32(13)),
+        LastLoginAtUtc = r.IsDBNull(14) || string.IsNullOrWhiteSpace(r.GetString(14))
+            ? null
+            : DateTime.Parse(r.GetString(14)).ToUniversalTime()
+    };
+
+    private const string SelectUserColumnsSql =
+        "SELECT user_id, username, display_name, role, password_hash, is_active, assigned_labs_json, created_at_utc, google_email, google_sub, assigned_room_name, school_name, province, max_managed_labs, last_login_utc FROM users";
+
     public void UpsertUser(UserAccount user)
     {
         lock (_writeLock)
         {
             using var conn = OpenConnection();
+            EnsureExtendedUserColumns(conn);
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"
-INSERT INTO users (user_id, username, display_name, role, password_hash, is_active, assigned_labs_json, created_at_utc)
-VALUES ($id, $user, $display, $role, $hash, $active, $labs, $created)
+INSERT INTO users (user_id, username, display_name, role, password_hash, is_active, assigned_labs_json, created_at_utc, google_email, google_sub, assigned_room_name, school_name, province, max_managed_labs, last_login_utc)
+VALUES ($id, $user, $display, $role, $hash, $active, $labs, $created, $gmail, $gsub, $room, $school, $prov, $maxLabs, $lastLogin)
 ON CONFLICT(user_id) DO UPDATE SET
     display_name = excluded.display_name,
     role = excluded.role,
     password_hash = excluded.password_hash,
     is_active = excluded.is_active,
-    assigned_labs_json = excluded.assigned_labs_json;";
+    assigned_labs_json = excluded.assigned_labs_json,
+    google_email = excluded.google_email,
+    google_sub = excluded.google_sub,
+    assigned_room_name = excluded.assigned_room_name,
+    school_name = excluded.school_name,
+    province = excluded.province,
+    max_managed_labs = excluded.max_managed_labs,
+    last_login_utc = excluded.last_login_utc;";
             cmd.Parameters.AddWithValue("$id", user.UserId);
             cmd.Parameters.AddWithValue("$user", user.Username);
             cmd.Parameters.AddWithValue("$display", user.DisplayName);
@@ -566,6 +622,13 @@ ON CONFLICT(user_id) DO UPDATE SET
             cmd.Parameters.AddWithValue("$active", user.IsActive ? 1 : 0);
             cmd.Parameters.AddWithValue("$labs", JsonSerializer.Serialize(user.AssignedLabIds, JsonOptions));
             cmd.Parameters.AddWithValue("$created", user.CreatedAtUtc.ToString("O"));
+            cmd.Parameters.AddWithValue("$gmail", user.GoogleEmail ?? string.Empty);
+            cmd.Parameters.AddWithValue("$gsub", user.GoogleSubjectId ?? string.Empty);
+            cmd.Parameters.AddWithValue("$room", string.IsNullOrWhiteSpace(user.AssignedRoomName) ? "PHONG-MAY-01" : user.AssignedRoomName.Trim());
+            cmd.Parameters.AddWithValue("$school", user.SchoolName ?? string.Empty);
+            cmd.Parameters.AddWithValue("$prov", user.Province ?? string.Empty);
+            cmd.Parameters.AddWithValue("$maxLabs", Math.Max(1, user.MaxManagedLabs));
+            cmd.Parameters.AddWithValue("$lastLogin", user.LastLoginAtUtc?.ToString("O") ?? (object)DBNull.Value);
             cmd.ExecuteNonQuery();
         }
     }
@@ -573,46 +636,63 @@ ON CONFLICT(user_id) DO UPDATE SET
     public UserAccount? FindUserByUsername(string username)
     {
         using var conn = OpenConnection();
+        EnsureExtendedUserColumns(conn);
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT user_id, username, display_name, role, password_hash, is_active, assigned_labs_json, created_at_utc FROM users WHERE LOWER(username) = LOWER($u);";
+        cmd.CommandText = $"{SelectUserColumnsSql} WHERE LOWER(username) = LOWER($u);";
         cmd.Parameters.AddWithValue("$u", username);
         using var r = cmd.ExecuteReader();
-        if (!r.Read()) return null;
-        return new UserAccount
-        {
-            UserId = r.GetString(0),
-            Username = r.GetString(1),
-            DisplayName = r.GetString(2),
-            Role = (UserRole)r.GetInt32(3),
-            PasswordHash = r.GetString(4),
-            IsActive = r.GetInt32(5) == 1,
-            AssignedLabIds = JsonSerializer.Deserialize<List<string>>(r.GetString(6), JsonOptions) ?? new(),
-            CreatedAtUtc = DateTime.Parse(r.GetString(7)).ToUniversalTime()
-        };
+        return r.Read() ? ReadUserRow(r) : null;
+    }
+
+    public UserAccount? FindUserByGoogleEmail(string email)
+    {
+        using var conn = OpenConnection();
+        EnsureExtendedUserColumns(conn);
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"{SelectUserColumnsSql} WHERE LOWER(google_email) = LOWER($e) OR LOWER(username) = LOWER($e);";
+        cmd.Parameters.AddWithValue("$e", email);
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? ReadUserRow(r) : null;
     }
 
     public List<UserAccount> GetUsers()
     {
         var list = new List<UserAccount>();
         using var conn = OpenConnection();
+        EnsureExtendedUserColumns(conn);
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT user_id, username, display_name, role, password_hash, is_active, assigned_labs_json, created_at_utc FROM users ORDER BY username;";
+        cmd.CommandText = $"{SelectUserColumnsSql} ORDER BY created_at_utc DESC;";
         using var r = cmd.ExecuteReader();
         while (r.Read())
         {
-            list.Add(new UserAccount
-            {
-                UserId = r.GetString(0),
-                Username = r.GetString(1),
-                DisplayName = r.GetString(2),
-                Role = (UserRole)r.GetInt32(3),
-                PasswordHash = r.GetString(4),
-                IsActive = r.GetInt32(5) == 1,
-                AssignedLabIds = JsonSerializer.Deserialize<List<string>>(r.GetString(6), JsonOptions) ?? new(),
-                CreatedAtUtc = DateTime.Parse(r.GetString(7)).ToUniversalTime()
-            });
+            list.Add(ReadUserRow(r));
         }
         return list;
+    }
+
+    public void SetUserActive(string userId, bool isActive)
+    {
+        lock (_writeLock)
+        {
+            using var conn = OpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "UPDATE users SET is_active = $a WHERE user_id = $id;";
+            cmd.Parameters.AddWithValue("$a", isActive ? 1 : 0);
+            cmd.Parameters.AddWithValue("$id", userId);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    public void DeleteUser(string userId)
+    {
+        lock (_writeLock)
+        {
+            using var conn = OpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "DELETE FROM users WHERE user_id = $id;";
+            cmd.Parameters.AddWithValue("$id", userId);
+            cmd.ExecuteNonQuery();
+        }
     }
 
     public AuthenticatedSession? AuthenticateUser(string username, string password)

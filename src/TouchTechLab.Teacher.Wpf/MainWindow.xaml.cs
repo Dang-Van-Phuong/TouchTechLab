@@ -776,6 +776,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnEditTeacherProfileClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new TeacherProfileDialog(
+            _viewModel.CurrentTeacherEmail,
+            _viewModel.CurrentUserDisplay,
+            _viewModel.TeacherRoomName,
+            _viewModel.CurrentSchoolName,
+            _viewModel.CurrentProvince,
+            _viewModel.GoogleOAuthClientId,
+            _viewModel.GoogleOAuthClientSecret)
+        {
+            Owner = this
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            await _viewModel.RegisterOrUpdateGoogleTeacherAsync(
+                dlg.GoogleEmail,
+                dlg.GoogleSubjectId,
+                dlg.DisplayName,
+                dlg.RoomName,
+                dlg.SchoolName,
+                dlg.Province);
+        }
+    }
+
     private void OnQuickSendFileFromPopupClick(object sender, RoutedEventArgs e)
     {
         var dlg = new SendFileDialog((files, dest, onProgress) =>
