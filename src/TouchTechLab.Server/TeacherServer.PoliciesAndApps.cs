@@ -113,6 +113,17 @@ public sealed partial class TeacherServer
         return DispatchCommandAsync(ids, MessageType.ApplyDriveFreezePolicy, safePolicy, ct: ct);
     }
 
+    public Task<List<CommandExecutionResult>> ClearDriveDAsync(
+        AuthenticatedSession session,
+        IEnumerable<string> deviceIds,
+        CancellationToken ct = default)
+    {
+        RbacPolicy.EnsurePermission(session, Permission.ManageDriveFreeze, "Làm rỗng ổ đĩa D: máy học sinh");
+        var ids = deviceIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        LogAudit(session, "ClearDriveD", $"{ids.Count} máy", true, "Xóa sạch dữ liệu người dùng trên ổ D:");
+        return DispatchCommandAsync(ids, MessageType.ClearDriveD, new { }, ct: ct);
+    }
+
     // --- Tamper Protection & Admin Exit Password (Chống tắt ứng dụng / Task Manager) ---
     public Task<List<CommandExecutionResult>> ApplyTamperProtectionPolicyAsync(
         AuthenticatedSession session,

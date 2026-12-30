@@ -18,26 +18,36 @@ public partial class ClientViewWindow : Window
 {
     private readonly StudentMachineItemViewModel _machine;
     private readonly TeacherMainViewModel _viewModel;
+    private readonly bool _isMultiControlMirror;
     private ClientViewMode _mode = ClientViewMode.Share;
     private bool _scaleToFit = true;
     private bool _isFullScreen;
     private DateTime _lastMoveSentUtc = DateTime.MinValue;
 
-    public ClientViewWindow(StudentMachineItemViewModel machine, TeacherMainViewModel viewModel)
+    public ClientViewWindow(StudentMachineItemViewModel machine, TeacherMainViewModel viewModel, bool isMultiControlMirror = false)
     {
         InitializeComponent();
         _machine = machine;
         _viewModel = viewModel;
+        _isMultiControlMirror = isMultiControlMirror;
         DataContext = machine;
-        Title = $"TouchTech Lab — {machine.MachineName} (Client View — Full HD 30 FPS)";
+        Title = isMultiControlMirror
+            ? $"TouchTech Lab — Đồng bộ Multi-Control từ máy mẫu {machine.MachineName} (Đóng để dừng)"
+            : $"TouchTech Lab — {machine.MachineName} (Client View — Full HD 30 FPS)";
         _machine.IsRemoteControlled = true;
-        ActiveModeBadge.Text = "Chế độ: Share (Cùng điều khiển)";
+        ActiveModeBadge.Text = isMultiControlMirror
+            ? "Multi-Control: Đồng bộ tới cả lớp"
+            : "Chế độ: Share (Cùng điều khiển)";
         Loaded += async (_, _) => await SwitchStudentStreamProfileAsync(fullView: true);
         Closed += (_, _) =>
         {
             if (_mode == ClientViewMode.Control)
             {
                 _ = SendInputLockAsync(false);
+            }
+            if (_isMultiControlMirror)
+            {
+                _viewModel.EmergencyStopMultiControlCommand.Execute(null);
             }
             _machine.IsRemoteControlled = false;
             _ = SwitchStudentStreamProfileAsync(fullView: false);
@@ -138,6 +148,19 @@ public partial class ClientViewWindow : Window
 
     private bool CanSendInput => _mode is ClientViewMode.Share or ClientViewMode.Control && _viewModel.CurrentSession is not null;
 
+    private async Task DispatchInputEventAsync(RemoteInputEventDto evt)
+    {
+        try
+        {
+            await _viewModel.Server.SendRemoteInputAsync(_viewModel.CurrentSession!, _machine.DeviceId, evt);
+            if (_isMultiControlMirror && _viewModel.MultiControlState == TouchTechLab.Core.Enums.MultiControlSessionState.Running)
+            {
+                _viewModel.Server.BroadcastMultiControlInput(_viewModel.CurrentSession!, new[] { evt }, isSourcePasswordField: false);
+            }
+        }
+        catch { }
+    }
+
     private (double nx, double ny) GetNormalizedPoint(MouseEventArgs e)
     {
         // Đo trực tiếp trên LiveScreenImage (không đo trên khung viền đen) để bấm chuột chính xác từng pixel
@@ -157,12 +180,7 @@ public partial class ClientViewWindow : Window
         if ((DateTime.UtcNow - _lastMoveSentUtc).TotalMilliseconds < 12) return;
         _lastMoveSentUtc = DateTime.UtcNow;
         var (nx, ny) = GetNormalizedPoint(e);
-        try
-        {
-            await _viewModel.Server.SendRemoteInputAsync(_viewModel.CurrentSession!, _machine.DeviceId,
-                new RemoteInputEventDto("MouseMove", nx, ny, 0, null, 0, 0, false, false, null));
-        }
-        catch { }
+        await DispatchInputEventAsync(new RemoteInputEventDto("MouseMove", nx, ny, 0, null, 0, 0, false, false, null));
     }
 
     private async void OnScreenMouseDown(object sender, MouseButtonEventArgs e)
@@ -170,12 +188,7 @@ public partial class ClientViewWindow : Window
         if (!CanSendInput) return;
         var (nx, ny) = GetNormalizedPoint(e);
         string btn = e.ChangedButton == MouseButton.Right ? "Right" : e.ChangedButton == MouseButton.Middle ? "Middle" : "Left";
-        try
-        {
-            await _viewModel.Server.SendRemoteInputAsync(_viewModel.CurrentSession!, _machine.DeviceId,
-                new RemoteInputEventDto("MouseDown", nx, ny, 0, btn, 0, 0, false, false, null));
-        }
-        catch { }
+        await DispatchInputEventAsync(new RemoteInputEventDto("MouseDown", nx, ny, 0, btn, 0, 0, false, false, null));
     }
 
     private async void OnScreenMouseUp(object sender, MouseButtonEventArgs e)
@@ -183,24 +196,14 @@ public partial class ClientViewWindow : Window
         if (!CanSendInput) return;
         var (nx, ny) = GetNormalizedPoint(e);
         string btn = e.ChangedButton == MouseButton.Right ? "Right" : e.ChangedButton == MouseButton.Middle ? "Middle" : "Left";
-        try
-        {
-            await _viewModel.Server.SendRemoteInputAsync(_viewModel.CurrentSession!, _machine.DeviceId,
-                new RemoteInputEventDto("MouseUp", nx, ny, 0, btn, 0, 0, false, false, null));
-        }
-        catch { }
+        await DispatchInputEventAsync(new RemoteInputEventDto("MouseUp", nx, ny, 0, btn, 0, 0, false, false, null));
     }
 
     private async void OnScreenMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (!CanSendInput) return;
         var (nx, ny) = GetNormalizedPoint(e);
-        try
-        {
-            await _viewModel.Server.SendRemoteInputAsync(_viewModel.CurrentSession!, _machine.DeviceId,
-                new RemoteInputEventDto("MouseWheel", nx, ny, 0, null, e.Delta, 0, false, false, null));
-        }
-        catch { }
+        await DispatchInputEventAsync(new RemoteInputEventDto("MouseWheel", nx, ny, 0, null, e.Delta, 0, false, false, null));
     }
 
     private async void OnWindowKeyDown(object sender, KeyEventArgs e)
@@ -212,23 +215,13 @@ public partial class ClientViewWindow : Window
         }
         if (!CanSendInput) return;
         int vk = KeyInterop.VirtualKeyFromKey(e.Key);
-        try
-        {
-            await _viewModel.Server.SendRemoteInputAsync(_viewModel.CurrentSession!, _machine.DeviceId,
-                new RemoteInputEventDto("KeyDown", 0, 0, 0, null, 0, vk, false, false, null));
-        }
-        catch { }
+        await DispatchInputEventAsync(new RemoteInputEventDto("KeyDown", 0, 0, 0, null, 0, vk, false, false, null));
     }
 
     private async void OnWindowKeyUp(object sender, KeyEventArgs e)
     {
         if (!CanSendInput) return;
         int vk = KeyInterop.VirtualKeyFromKey(e.Key);
-        try
-        {
-            await _viewModel.Server.SendRemoteInputAsync(_viewModel.CurrentSession!, _machine.DeviceId,
-                new RemoteInputEventDto("KeyUp", 0, 0, 0, null, 0, vk, false, false, null));
-        }
-        catch { }
+        await DispatchInputEventAsync(new RemoteInputEventDto("KeyUp", 0, 0, 0, null, 0, vk, false, false, null));
     }
 }

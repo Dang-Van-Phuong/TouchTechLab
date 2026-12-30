@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     private readonly System.Windows.Threading.DispatcherTimer _lessonCountdownTimer;
     private readonly TouchTechLab.Windows.WindowsScreenCapturer _teacherScreenCapturer = new();
     private readonly CancellationTokenSource _broadcastPumpCts = new();
+    private readonly TeacherInputCaptureHook _teacherInputHook = new();
     private System.Windows.Forms.NotifyIcon? _broadcastTrayIcon;
     private long _broadcastSeq;
 
@@ -24,6 +25,15 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         InitBroadcastTrayIcon();
+        _teacherInputHook.InputCaptured += (evt, isPwd) =>
+        {
+            if (_viewModel.CurrentSession is not null &&
+                _viewModel.MultiControlState == TouchTechLab.Core.Enums.MultiControlSessionState.Running)
+            {
+                _viewModel.Server.BroadcastMultiControlInput(_viewModel.CurrentSession, new[] { evt }, isPwd);
+            }
+        };
+        _teacherInputHook.EmergencyStopRequested += () => Dispatcher.Invoke(() => StopTeacherMultiControlAndRestore());
         _lessonCountdownTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _lessonCountdownTimer.Tick += (_, _) => _viewModel.TickLessonTimerOneSecond();
         _lessonCountdownTimer.Start();
@@ -32,6 +42,7 @@ public partial class MainWindow : Window
         {
             _lessonCountdownTimer.Stop();
             _broadcastPumpCts.Cancel();
+            _teacherInputHook.Dispose();
             if (_broadcastTrayIcon is not null)
             {
                 _broadcastTrayIcon.Visible = false;
@@ -678,11 +689,13 @@ public partial class MainWindow : Window
         endShowItem.Click += (_, _) => Dispatcher.Invoke(() =>
         {
             _viewModel.StopBroadcastCommand.Execute(null);
-            if (_broadcastTrayIcon is not null) _broadcastTrayIcon.Visible = false;
+            if (_broadcastTrayIcon is not null && !_teacherInputHook.IsActive) _broadcastTrayIcon.Visible = false;
             Show();
             WindowState = WindowState.Maximized;
             Activate();
         });
+        var stopMultiItem = new System.Windows.Forms.ToolStripMenuItem("Dừng Multi-Control (End Multi-Control)");
+        stopMultiItem.Click += (_, _) => Dispatcher.Invoke(() => StopTeacherMultiControlAndRestore());
         var openAppItem = new System.Windows.Forms.ToolStripMenuItem("Mở TouchTech Lab");
         openAppItem.Click += (_, _) => Dispatcher.Invoke(() =>
         {
@@ -691,13 +704,14 @@ public partial class MainWindow : Window
             Activate();
         });
         menu.Items.Add(endShowItem);
+        menu.Items.Add(stopMultiItem);
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add(openAppItem);
 
         _broadcastTrayIcon = new System.Windows.Forms.NotifyIcon
         {
             Icon = System.Drawing.SystemIcons.Application,
-            Text = "TouchTech Lab — Đang trình chiếu (Chuột phải chọn End Show để dừng)",
+            Text = "TouchTech Lab — Chuột phải để chọn End Show hoặc Dừng Multi-Control",
             ContextMenuStrip = menu,
             Visible = false
         };
@@ -707,6 +721,77 @@ public partial class MainWindow : Window
             WindowState = WindowState.Maximized;
             Activate();
         });
+    }
+
+    private void StopTeacherMultiControlAndRestore()
+    {
+        _teacherInputHook.Stop();
+        _viewModel.EmergencyStopMultiControlCommand.Execute(null);
+        if (_broadcastTrayIcon is not null && !_viewModel.IsBroadcasting)
+        {
+            _broadcastTrayIcon.Visible = false;
+        }
+        Show();
+        WindowState = WindowState.Maximized;
+        Activate();
+    }
+
+    private async void OnStartMultiControlTeacherClick(object sender, RoutedEventArgs e)
+    {
+        await _viewModel.StartMultiControlFromTeacherCommand.ExecuteAsync(null);
+        if (_viewModel.MultiControlState == TouchTechLab.Core.Enums.MultiControlSessionState.Running)
+        {
+            _teacherInputHook.Start();
+            if (_broadcastTrayIcon is not null)
+            {
+                _broadcastTrayIcon.Visible = true;
+                _broadcastTrayIcon.ShowBalloonTip(
+                    3500,
+                    "TouchTech Lab — Đang đồng bộ Multi-Control",
+                    "Mọi thao tác chuột & phím trên máy Giáo viên đang đồng bộ xuống cả lớp. Nhấn phím Pause/Break hoặc chuột phải khay hệ thống chọn 'Dừng Multi-Control' để dừng.",
+                    System.Windows.Forms.ToolTipIcon.Info);
+            }
+            WindowState = WindowState.Minimized;
+        }
+    }
+
+    private async void OnStartMultiControlSampleStudentClick(object sender, RoutedEventArgs e)
+    {
+        var sample = _viewModel.SelectedMachine
+            ?? _viewModel.Machines.FirstOrDefault(m => m.IsSelected && m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline)
+            ?? _viewModel.Machines.FirstOrDefault(m => m.Status != TouchTechLab.Core.Enums.MachineStatus.Offline);
+
+        if (sample is null)
+        {
+            MessageBox.Show(this, "Vui lòng chọn trước 1 máy học sinh đang trực tuyến làm máy mẫu.", "TouchTech Lab", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        _viewModel.SelectedMachine = sample;
+        await _viewModel.StartMultiControlFromSelectedStudentCommand.ExecuteAsync(null);
+
+        // Mở ngay cửa sổ điều khiển máy mẫu — mọi thao tác chuột/phím sẽ đồng thời nhân bản tới tất cả máy con còn lại
+        var viewer = new ClientViewWindow(sample, _viewModel, isMultiControlMirror: true) { Owner = this };
+        viewer.Show();
+    }
+
+    private void OnEmergencyStopMultiControlClick(object sender, RoutedEventArgs e)
+    {
+        StopTeacherMultiControlAndRestore();
+    }
+
+    private void OnConfirmedClearDriveDClick(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ConfirmDialog(
+            "Xác nhận làm rỗng ổ đĩa D:",
+            $"Bạn có chắc chắn muốn XÓA TOÀN BỘ tệp và thư mục học sinh trên ổ đĩa D:?\n{_viewModel.GetTargetScopeDescription()}\n(Hệ thống sẽ bỏ qua các thư mục hệ điều hành như System Volume Information và Recycle Bin.)",
+            "Làm rỗng ổ D: ngay",
+            isDanger: true) { Owner = this };
+
+        if (dlg.ShowDialog() == true)
+        {
+            _viewModel.ClearDriveDCommand.Execute(null);
+        }
     }
 
     private async void OnBroadcastTeacherScreenClick(object sender, RoutedEventArgs e)

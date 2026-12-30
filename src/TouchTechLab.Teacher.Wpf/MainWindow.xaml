@@ -289,10 +289,10 @@
                       </StackPanel>
                       <Button.ContextMenu>
                         <ContextMenu Style="{StaticResource ModernContextMenuStyle}">
-                          <MenuItem Header="1. Đồng bộ theo máy Giáo viên" Command="{Binding StartMultiControlFromTeacherCommand}" />
-                          <MenuItem Header="2. Đồng bộ theo máy Học sinh mẫu đang chọn" Command="{Binding StartMultiControlFromSelectedStudentCommand}" />
+                          <MenuItem Header="1. Đồng bộ theo máy Giáo viên (Phím Pause để dừng)" Click="OnStartMultiControlTeacherClick" />
+                          <MenuItem Header="2. Đồng bộ theo máy Học sinh mẫu đang chọn" Click="OnStartMultiControlSampleStudentClick" />
                           <Separator />
-                          <MenuItem Header="Dừng khẩn cấp Multi-Control" Command="{Binding EmergencyStopMultiControlCommand}" />
+                          <MenuItem Header="Dừng khẩn cấp Multi-Control" Click="OnEmergencyStopMultiControlClick" />
                           <MenuItem Header="Dừng trình chiếu" Command="{Binding StopBroadcastCommand}" />
                         </ContextMenu>
                       </Button.ContextMenu>
@@ -385,6 +385,7 @@
                           <MenuItem Header="Chặn cài đặt phần mềm ổ C &amp; D" Command="{Binding ApplyInstallRestrictionCommand}" />
                           <MenuItem Header="Đóng băng ổ C / D" IsEnabled="{Binding CanManageDriveFreeze}" Click="OnConfirmedDriveFreezeClick" />
                           <MenuItem Header="Xả băng ổ đĩa" IsEnabled="{Binding CanManageDriveFreeze}" Command="{Binding ThawDriveFreezeCommand}" />
+                          <MenuItem Header="Làm rỗng ổ D: (xóa sạch dữ liệu học sinh)" IsEnabled="{Binding CanManageDriveFreeze}" Click="OnConfirmedClearDriveDClick" />
                           <Separator />
                           <MenuItem Header="Kết nối lại &amp; làm mới ảnh màn hình" Command="{Binding ReconnectAllScreensCommand}" />
                         </ContextMenu>
@@ -771,10 +772,12 @@
                 </ComboBox>
                 <TextBlock Text="Thư mục loại trừ (không bị xóa khi khởi động lại)" FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
                 <TextBox Text="{Binding DriveFreezeExclusionsText}" Style="{StaticResource ModernTextBoxStyle}" AcceptsReturn="True" Height="110" Margin="0,0,0,16" />
-                <UniformGrid Columns="2">
+                <UniformGrid Columns="2" Margin="0,0,0,10">
                   <Button Content="Đóng băng" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="{Binding CanManageDriveFreeze}" Margin="0,0,6,0" Click="OnConfirmedDriveFreezeClick" />
                   <Button Content="Xả băng" Style="{StaticResource SecondaryButtonStyle}" IsEnabled="{Binding CanManageDriveFreeze}" Margin="6,0,0,0" Command="{Binding ThawDriveFreezeCommand}" />
                 </UniformGrid>
+                <Button Content="Làm rỗng ổ D: tất cả máy đã chọn / trực tuyến" Style="{StaticResource DangerButtonStyle}"
+                        IsEnabled="{Binding CanManageDriveFreeze}" Click="OnConfirmedClearDriveDClick" />
               </StackPanel>
             </Border>
           </UniformGrid>

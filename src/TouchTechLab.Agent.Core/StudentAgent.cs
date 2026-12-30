@@ -799,6 +799,12 @@ public sealed class StudentAgent : IAsyncDisposable
                 SendAck(frame.CorrelationId, outcome.Succeeded, outcome.Message);
                 break;
             }
+            case MessageType.ClearDriveD:
+            {
+                var outcome = _policyExecutor.ClearDriveD();
+                SendAck(frame.CorrelationId, outcome.Succeeded, outcome.Message);
+                break;
+            }
             case MessageType.ApplyWallpaperPolicy:
             {
                 var dto = frame.DeserializeJson<WallpaperApplyDto>();

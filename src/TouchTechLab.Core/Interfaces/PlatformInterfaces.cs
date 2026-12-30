@@ -54,6 +54,7 @@ public interface IPlatformPolicyExecutor
     PolicyApplyOutcome InstallApprovedPackage(ApprovedSoftwarePackage package, string localInstallerPath, string operation);
     PolicyApplyOutcome ApplyDriveFreezePolicy(DriveFreezePolicy policy, DeepFreezeState currentDeepFreezeState);
     PolicyApplyOutcome ApplyTamperProtectionPolicy(TamperProtectionPolicy policy);
+    PolicyApplyOutcome ClearDriveD();
 }
 
 public sealed record PolicyApplyOutcome(

@@ -179,7 +179,7 @@ public sealed partial class TeacherMainViewModel : ObservableObject
     [ObservableProperty] private string _quickOpenNote = string.Empty;
 
     // Auto-Update (Teacher Console + Bulk Student Agents)
-    [ObservableProperty] private string _currentAppVersion = "2.1.0";
+    [ObservableProperty] private string _currentAppVersion = "2.2.0";
     [ObservableProperty] private string _lastCreatedSharedFolderPath = @"D:\TouchTechLab_Shared\BaiTap_Chung";
     [ObservableProperty] private string _currentTeacherEmail = string.Empty;
     [ObservableProperty] private string _currentSchoolName = string.Empty;
@@ -1019,6 +1019,21 @@ public sealed partial class TeacherMainViewModel : ObservableObject
         catch (Exception ex)
         {
             StatusBanner = $"Lỗi xả băng ổ đĩa: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ClearDriveDAsync()
+    {
+        if (!EnsureLoggedIn()) return;
+        try
+        {
+            var res = await _server.ClearDriveDAsync(CurrentSession!, GetTargetDeviceIdsOrAllOnline());
+            ApplyResults("Làm rỗng ổ đĩa D:", res);
+        }
+        catch (Exception ex)
+        {
+            StatusBanner = $"Lỗi làm rỗng ổ D:: {ex.Message}";
         }
     }
 

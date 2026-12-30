@@ -316,4 +316,10 @@ public sealed class InMemoryPolicyExecutor : IPlatformPolicyExecutor
             ? "Đã kích hoạt chế độ chống tắt ứng dụng (yêu cầu mật khẩu quản trị viên để thoát)."
             : "Đã tắt chế độ chống tắt ứng dụng.");
     }
+
+    public PolicyApplyOutcome ClearDriveD()
+    {
+        ExecutedActions.Add("ClearDriveD");
+        return new PolicyApplyOutcome(true, "Đã làm rỗng ổ D: (xóa toàn bộ tệp và thư mục học sinh).");
+    }
 }

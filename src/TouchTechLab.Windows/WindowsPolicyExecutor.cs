@@ -702,6 +702,89 @@ public sealed class WindowsPolicyExecutor : IPlatformPolicyExecutor
     private sealed record BaselineFolderEntry(string LivePath, string SnapshotPath, string DriveLetter);
     private sealed record BaselineManifest(DriveFreezeMode Mode, DateTime CapturedAtUtc, List<BaselineFolderEntry> Entries, List<string> Exclusions);
 
+    public PolicyApplyOutcome ClearDriveD()
+    {
+        const string driveRoot = @"D:\";
+        if (!Directory.Exists(driveRoot))
+        {
+            return new PolicyApplyOutcome(false, "Máy học sinh không có ổ đĩa D:.");
+        }
+
+        var protectedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "System Volume Information",
+            "$RECYCLE.BIN",
+            "$Recycle.Bin",
+            "Recovery",
+            "Config.Msi",
+            "MSOCache",
+            "pagefile.sys",
+            "hiberfil.sys",
+            "swapfile.sys"
+        };
+
+        int deletedFiles = 0;
+        int deletedDirs = 0;
+        int skipped = 0;
+
+        try
+        {
+            foreach (string file in Directory.GetFiles(driveRoot))
+            {
+                string name = Path.GetFileName(file);
+                if (protectedNames.Contains(name)) continue;
+                try
+                {
+                    var attr = File.GetAttributes(file);
+                    if ((attr & FileAttributes.System) != 0) continue;
+                    if ((attr & FileAttributes.ReadOnly) != 0) File.SetAttributes(file, attr & ~FileAttributes.ReadOnly);
+                    File.Delete(file);
+                    deletedFiles++;
+                }
+                catch { skipped++; }
+            }
+
+            foreach (string dir in Directory.GetDirectories(driveRoot))
+            {
+                string name = Path.GetFileName(dir);
+                if (protectedNames.Contains(name)) continue;
+                try
+                {
+                    var info = new DirectoryInfo(dir);
+                    if ((info.Attributes & FileAttributes.System) != 0) continue;
+                    ClearReadOnlyAttributesRecursive(dir);
+                    Directory.Delete(dir, recursive: true);
+                    deletedDirs++;
+                }
+                catch { skipped++; }
+            }
+
+            string extra = skipped > 0 ? $" (bỏ qua {skipped} mục đang bị hệ thống sử dụng)" : string.Empty;
+            return new PolicyApplyOutcome(true, $"Đã làm rỗng ổ D:: xóa {deletedFiles} tệp và {deletedDirs} thư mục{extra}.");
+        }
+        catch (Exception ex)
+        {
+            return new PolicyApplyOutcome(false, $"Lỗi làm rỗng ổ D:: {ex.Message}");
+        }
+    }
+
+    private static void ClearReadOnlyAttributesRecursive(string rootDir)
+    {
+        try
+        {
+            foreach (string f in Directory.GetFiles(rootDir, "*", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    var a = File.GetAttributes(f);
+                    if ((a & FileAttributes.ReadOnly) != 0) File.SetAttributes(f, a & ~FileAttributes.ReadOnly);
+                }
+                catch { }
+            }
+        }
+        catch { }
+    }
+
     public PolicyApplyOutcome ApplyTamperProtectionPolicy(TamperProtectionPolicy policy)
     {
         try
